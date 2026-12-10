@@ -1,0 +1,91 @@
+/* =========================================================
+   子芸風格包 tokens.css — 黏土 3D ＋ 毛玻璃
+   所有網站共用這個檔。每個網站只改最下面的「主色」那一段。
+   ========================================================= */
+
+/* 字體：標題用明朝體（跟黏土的圓潤做對比），內文用圓體。
+   昭華明朝體、源泉圓體不在 Google Fonts，先用長得像的免費字體頂著；
+   之後把字型檔放進 /fonts 再改這裡就好。 */
+@import url("https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@600;900&family=Zen+Maru+Gothic:wght@400;500;700&display=swap");
+
+:root {
+  /* ---- 字體 ---- */
+  --font-head: "昭華明朝體", "Zen Old Mincho", "Noto Serif TC", serif;
+  --font-body: "源泉圓體", "GenSenRounded TW", "Zen Maru Gothic", "Noto Sans TC", sans-serif;
+
+  /* 字級：手機優先，大螢幕自動放大 */
+  --fs-hero: clamp(2.4rem, 6vw + 1rem, 5rem);
+  --fs-h2:   clamp(1.6rem, 2.5vw + 1rem, 2.6rem);
+  --fs-h3:   1.25rem;
+  --fs-body: 1.0625rem;  /* 17px */
+  --fs-small: 0.875rem;
+  --lh-body: 1.75;
+
+  /* ---- 底色：像陶土放在米色桌布上 ---- */
+  --paper:     #F4EFE8;   /* 頁面底色，暖米白 */
+  --paper-2:   #EAE3D9;   /* 區塊分隔 */
+  --ink:       #2E2A27;   /* 主要文字，深可可色，不用純黑 */
+  --ink-soft:  #6B625B;   /* 次要文字 */
+  --line:      rgba(46, 42, 39, 0.12);
+
+  /* ---- 黏土質感：一個亮面、一個陰影面，再加內光 ---- */
+  --clay-shadow:
+    10px 12px 24px rgba(120, 96, 76, 0.22),     /* 落在桌上的影子 */
+    -6px -6px 16px rgba(255, 255, 255, 0.85),   /* 左上受光 */
+    inset 2px 3px 6px rgba(255, 255, 255, 0.7), /* 表面的亮光 */
+    inset -4px -6px 10px rgba(120, 96, 76, 0.16); /* 底部的厚度 */
+  --clay-shadow-pressed:
+    4px 5px 10px rgba(120, 96, 76, 0.2),
+    -3px -3px 8px rgba(255, 255, 255, 0.8),
+    inset 4px 6px 10px rgba(120, 96, 76, 0.22),
+    inset -2px -2px 6px rgba(255, 255, 255, 0.6);
+
+  /* ---- 毛玻璃：只用在「浮在黏土上面」的東西（導覽列、彈出視窗、標籤） ---- */
+  --glass-bg:     rgba(255, 255, 255, 0.42);
+  --glass-border: rgba(255, 255, 255, 0.65);
+  --glass-blur:   blur(18px) saturate(140%);
+  --glass-shadow: 0 8px 32px rgba(80, 60, 45, 0.12);
+
+  /* ---- 圓角：分三層，不要全部一樣 ---- */
+  --r-sm: 12px;   /* 標籤、小按鈕 */
+  --r-md: 22px;   /* 按鈕、輸入框 */
+  --r-lg: 36px;   /* 大塊黏土卡 */
+
+  /* ---- 間距：8 的倍數 ---- */
+  --s-1: 8px;  --s-2: 16px; --s-3: 24px; --s-4: 32px;
+  --s-6: 48px; --s-8: 64px; --s-12: 96px;
+  --max-w: 1120px;
+
+  /* ---- 動態：彈一下就好，不要飄來飄去 ---- */
+  --ease-squish: cubic-bezier(0.34, 1.56, 0.64, 1); /* 黏土被按下去再彈回來 */
+  --t-fast: 140ms;
+  --t-mid:  260ms;
+
+  /* =======================================================
+     主色：每個網站只改這一段
+     ======================================================= */
+  --accent:      #D9774B;  /* 預設：陶土橘（個人網站 webdesignhouse） */
+  --accent-deep: #B4552C;  /* 主色的陰影面、文字用 */
+  --accent-soft: #F3D3C1;  /* 主色的淡色，當背景 */
+}
+
+/* 各網站的主色，在 <html data-site="..."> 加上對應名字就會套用 */
+[data-site="sendai"] {          /* 仙台旅遊網站：雪地藍 */
+  --accent:      #6F9FC8;
+  --accent-deep: #3F6F99;
+  --accent-soft: #D7E6F3;
+}
+[data-site="infocomm"] {        /* 資訊傳播簡報：芥末黃 */
+  --accent:      #D9A93B;
+  --accent-deep: #9C7419;
+  --accent-soft: #F5E6BE;
+}
+[data-site="paypay"] {          /* 記帳 App：抹茶綠（偏灰，不要螢光綠） */
+  --accent:      #7FA57A;
+  --accent-deep: #4F7A4B;
+  --accent-soft: #DCE8D8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --t-fast: 0ms; --t-mid: 0ms; }
+}

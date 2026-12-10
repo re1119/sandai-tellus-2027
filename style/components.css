@@ -1,0 +1,125 @@
+/* =========================================================
+   子芸風格包 components.css — 共用元件
+   先引入 tokens.css，再引入這個檔。
+   ========================================================= */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 { font-family: var(--font-head); line-height: 1.25; margin: 0 0 var(--s-2); }
+h1 { font-size: var(--fs-hero); font-weight: 900; letter-spacing: 0.02em; }
+h2 { font-size: var(--fs-h2); font-weight: 900; }
+h3 { font-size: var(--fs-h3); font-weight: 600; }
+p  { margin: 0 0 var(--s-2); max-width: 38em; }
+a  { color: var(--accent-deep); text-underline-offset: 3px; }
+
+.wrap { max-width: var(--max-w); margin: 0 auto; padding: 0 var(--s-3); }
+
+/* ---------- 黏土卡：主要內容的容器 ---------- */
+.clay {
+  background: var(--paper);
+  border-radius: var(--r-lg);
+  box-shadow: var(--clay-shadow);
+  padding: var(--s-4);
+}
+.clay--accent { background: var(--accent-soft); }
+
+/* ---------- 黏土按鈕：按下去會凹、放開會彈 ---------- */
+.btn {
+  display: inline-flex; align-items: center; gap: var(--s-1);
+  font: 700 1rem/1 var(--font-body);
+  color: #fff;
+  background: var(--accent);
+  border: 0;
+  border-radius: var(--r-md);
+  padding: 16px 26px;
+  min-height: 48px;                 /* 手機好按 */
+  cursor: pointer;
+  text-decoration: none;
+  box-shadow:
+    6px 8px 16px rgba(120, 96, 76, 0.25),
+    inset 2px 3px 5px rgba(255, 255, 255, 0.45),
+    inset -3px -5px 8px rgba(0, 0, 0, 0.14);
+  transition: transform var(--t-mid) var(--ease-squish), box-shadow var(--t-fast);
+}
+.btn:hover  { transform: translateY(-2px) scale(1.02); }
+.btn:active {
+  transform: translateY(1px) scale(0.96, 0.92);   /* 被捏扁 */
+  box-shadow:
+    2px 3px 6px rgba(120, 96, 76, 0.25),
+    inset 3px 5px 9px rgba(0, 0, 0, 0.18);
+}
+.btn:focus-visible { outline: 3px solid var(--accent-deep); outline-offset: 3px; }
+
+.btn--quiet {                      /* 次要按鈕：同色系黏土 */
+  color: var(--accent-deep);
+  background: var(--paper);
+  box-shadow: var(--clay-shadow);
+}
+.btn--quiet:active { box-shadow: var(--clay-shadow-pressed); }
+
+/* ---------- 毛玻璃：只給浮在上面的東西 ---------- */
+.glass {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow);
+  border-radius: var(--r-md);
+}
+
+/* 導覽列：毛玻璃、黏在上方 */
+.nav {
+  position: sticky; top: var(--s-2); z-index: 10;
+  margin: var(--s-2) auto 0; max-width: var(--max-w);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 14px 10px 22px;
+}
+.nav__brand { font: 900 1.15rem var(--font-head); color: var(--ink); text-decoration: none; }
+.nav__links { display: flex; gap: var(--s-1); }
+.nav__links a {
+  padding: 8px 14px; border-radius: var(--r-sm);
+  color: var(--ink); text-decoration: none; font-weight: 500;
+}
+.nav__links a:hover, .nav__links a[aria-current] { background: rgba(255,255,255,.6); }
+
+/* ---------- 標籤（毛玻璃小片） ---------- */
+.tag {
+  display: inline-block; font-size: var(--fs-small); font-weight: 500;
+  padding: 4px 12px; border-radius: var(--r-sm);
+  background: var(--glass-bg); border: 1px solid var(--glass-border);
+  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+}
+
+/* ---------- 輸入框：凹進黏土裡 ---------- */
+.input {
+  width: 100%; font: inherit; color: var(--ink);
+  padding: 14px 18px; min-height: 48px;
+  border: 0; border-radius: var(--r-md);
+  background: var(--paper);
+  box-shadow: var(--clay-shadow-pressed);
+}
+.input:focus { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- 黏土球：裝飾用的立體圓塊（取代 emoji 圖示） ---------- */
+.blob {
+  width: 64px; aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #fff8 0 12%, transparent 13%),
+              radial-gradient(circle at 40% 35%, var(--accent) 0, var(--accent-deep) 100%);
+  box-shadow: 8px 10px 18px rgba(120, 96, 76, 0.28),
+              inset -6px -8px 12px rgba(0, 0, 0, 0.18);
+}
+
+/* 區塊間距 */
+.section { padding: var(--s-12) 0; }
+.stack > * + * { margin-top: var(--s-3); }
+.muted { color: var(--ink-soft); }

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>子芸的風格包預覽</title>
+<link rel="stylesheet" href="style/tokens.css">
+<link rel="stylesheet" href="style/components.css">
+<style>
+  .hero { position: relative; padding: var(--s-12) 0 var(--s-8); overflow: hidden; }
+  .hero .blob.big { position: absolute; width: 260px; right: 6%; top: 18%; animation: turn 14s linear infinite; }
+  .hero .blob.mid { position: absolute; width: 120px; right: 28%; top: 62%; }
+  .hero-note { position: relative; display: inline-block; padding: var(--s-2) var(--s-3); margin-top: var(--s-3); }
+  @keyframes turn { to { transform: rotate(360deg); } }
+  .grid { display: grid; gap: var(--s-4); grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  .grid .clay:first-child { grid-row: span 2; }
+  .swatches { display: flex; gap: var(--s-2); flex-wrap: wrap; }
+  .sw { width: 76px; height: 76px; border-radius: var(--r-md); box-shadow: var(--clay-shadow); display: grid; place-items: end start; padding: 8px; font-size: 12px; }
+  .site-switch { display: flex; gap: var(--s-1); flex-wrap: wrap; }
+  .site-switch .btn { padding: 12px 18px; }
+  .site-switch .btn[aria-pressed="true"] { box-shadow: var(--clay-shadow-pressed); transform: scale(0.97); }
+  footer { padding: var(--s-6) 0; }
+  @media (max-width: 640px) { .hero .blob.big { width: 150px; top: 4%; right: -20px; } .hero .blob.mid { display: none; } }
+</style>
+</head>
+<body>
+
+<nav class="nav glass" aria-label="主選單">
+  <a class="nav__brand" href="#">子芸的設計屋</a>
+  <div class="nav__links">
+    <a href="#parts" aria-current="page">元件</a>
+    <a href="#colors">顏色</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="blob big" aria-hidden="true"></div>
+  <div class="blob mid" aria-hidden="true"></div>
+  <div class="wrap">
+    <h1>捏得出來的網頁</h1>
+    <p class="muted">陶土做的東西放在米色桌布上，上面浮著一層霧面玻璃。按按看下面的按鈕。</p>
+    <div class="hero-note glass">右邊那顆黏土球是這頁唯一會自己動的東西。</div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="section" id="parts">
+    <h2>元件</h2>
+    <div class="grid">
+      <div class="clay stack">
+        <h3>大塊黏土卡</h3>
+        <p>主要內容放這裡。圓角 36px，比按鈕更圓，有厚度、有影子。</p>
+        <p><span class="tag">標籤是毛玻璃</span> <span class="tag">12px 圓角</span></p>
+        <div style="display:flex;gap:16px;flex-wrap:wrap">
+          <button class="btn">新增一筆</button>
+          <button class="btn btn--quiet">先存草稿</button>
+        </div>
+      </div>
+      <div class="clay clay--accent stack">
+        <h3>主色淡底的卡</h3>
+        <p>想強調某一塊時用，一頁最多一兩塊。</p>
+      </div>
+      <div class="clay stack">
+        <h3>輸入框</h3>
+        <label for="demo-input" class="muted">這筆花了多少？</label>
+        <input id="demo-input" class="input" placeholder="例如 ¥1,200">
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="colors">
+    <h2>顏色</h2>
+    <p class="muted">四個網站共用同一套底，只換主色。點下面的按鈕切換看看。</p>
+    <div class="site-switch" role="group" aria-label="切換網站主色">
+      <button class="btn btn--quiet" data-to="" aria-pressed="true">個人網站</button>
+      <button class="btn btn--quiet" data-to="sendai" aria-pressed="false">仙台旅遊</button>
+      <button class="btn btn--quiet" data-to="infocomm" aria-pressed="false">資傳簡報</button>
+      <button class="btn btn--quiet" data-to="paypay" aria-pressed="false">記帳 App</button>
+    </div>
+    <div class="swatches" style="margin-top:32px">
+      <div class="sw" style="background:var(--paper)">底色</div>
+      <div class="sw" style="background:var(--paper-2)">分隔</div>
+      <div class="sw" style="background:var(--accent);color:#fff">主色</div>
+      <div class="sw" style="background:var(--accent-deep);color:#fff">深主色</div>
+      <div class="sw" style="background:var(--accent-soft)">淡主色</div>
+      <div class="sw" style="background:var(--ink);color:#fff">文字</div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap muted">規則寫在 STYLE.md。</footer>
+
+<script>
+  document.querySelectorAll('.site-switch .btn').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var to = b.dataset.to;
+      if (to) document.documentElement.dataset.site = to;
+      else delete document.documentElement.dataset.site;
+      document.querySelectorAll('.site-switch .btn').forEach(function (x) {
+        x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+      });
+    });
+  });
+</script>
+</body>
+</html>
