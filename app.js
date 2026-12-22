@@ -70,7 +70,7 @@ function draw(v){
     const pt = Object.fromEntries(T.ov.map(o => [o[0],[o[2],o[3]]]));
     T.ovr.forEach(([a,b],i) => { const p = v.f(pt[a]), q = v.f(pt[b]); const nx = -(q[1]-p[1])*.045*(i===10?-1:1), ny = (q[0]-p[0])*.045; const d = `M${p}Q${(p[0]+q[0])/2+nx} ${(p[1]+q[1])/2+ny} ${q}`;
       svg += `<path d="${d}" stroke="#F6C98A" stroke-width="7" opacity=".5" filter="url(#g)"/><path d="${d}" stroke="#3E332B" stroke-width="1.700" stroke-dasharray="7 3.500"/><path d="${d}" stroke="#9A6B4F" stroke-width="1" stroke-dasharray="4 5" transform="translate(2.500 1)"/>` });
-    T.ov.forEach(([n,d,x,y]) => { const q = v.f([x,y]); h += `<button class="pin" data-day="${d}" style="left:${q[0]}px;top:${q[1]}px">${n}</button>` });
+    T.ov.forEach(([n,d,x,y,p=0]) => { const q = v.f([x,y]); h += `<button class="pin" data-day="${d}" data-p="${p}" style="left:${q[0]}px;top:${q[1]}px">${n}</button>` });
   } else {
     const stops = part().stops, sel = st.s, lim = sel >= 0 ? card.offsetTop : v.H, vis = (q,m=0) => q[0] > m && q[0] < v.W-m && q[1] > 66+m && q[1] < lim-m;
     const boxes = sel >= 0 ? [labBox(stops[sel], v.f(stops[sel].at), 1.1)] : stops.map(o => labBox(o, v.f(o.at), 1));
@@ -114,7 +114,7 @@ function chrome(){
 }
 function render(){
   renderCard(); chrome(); const v = view(), swap = curMap !== (st.d < 0 ? 'tohoku' : part().m); over.classList.add('off'); base(v); clearTimeout(tm);
-  tm = setTimeout(() => { draw(v); over.classList.remove('off') }, window.__still ? 0 : swap ? 230 : 520);
+  tm = setTimeout(() => { draw(v); over.classList.remove('off') }, window.__still ? 0 : swap ? 160 : 330);
 }
 function go(n, push = true){ st = {...n}; if (push) { try { history.pushState(st, '') } catch {} } menu(false); render() }
 function step(k){ if (st.d < 0) return; let i = flat.findIndex(f => f.d===st.d && f.p===st.p && f.s===st.s); i = i < 0 ? (k > 0 ? flat.findIndex(f => f.d===st.d && f.p===st.p) : -1) : i+k;
@@ -130,7 +130,7 @@ $('#parts').onclick = e => { const b = e.target.closest('[data-p]'); if (b) go({
 let swiped = 0;
 over.onclick = e => { if (Date.now()-swiped < 350) return; if (!$('#days').hidden) return menu(false);
   const p = e.target.closest('.pin'), l = e.target.closest('.lb');
-  if (p) return go({d:T.days.findIndex(d => d.id===p.dataset.day),p:0,s:-1});
+  if (p) return go({d:T.days.findIndex(d => d.id===p.dataset.day),p:+p.dataset.p,s:-1});
   if (l) return go({...st,s:+l.dataset.s});
   if (st.d < 0) return; const r = app.getBoundingClientRect(), v = view(), x = e.clientX-r.left, y = e.clientY-r.top; let b = -1, bd = 34;
   part().stops.forEach((o,i) => { const q = v.f(o.at), d = Math.hypot(q[0]-x,q[1]-y); if (d < bd) { bd = d; b = i } });
