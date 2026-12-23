@@ -15,7 +15,7 @@ const ic = n => `<i><svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg></i
 document.querySelectorAll('i[data-i]').forEach(e => e.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${I[e.dataset.i]}</svg>`);
 const LS = { get(k){ try { return localStorage.getItem(k) } catch { return null } }, set(k,v){ try { localStorage.setItem(k,v) } catch {} } };
 
-const T = await (await fetch('data/trip.json?v=105')).json();
+const T = await (await fetch('data/trip.json?v=106')).json();
 let BK = null;
 async function unlock(){
   const k = (location.hash.match(/k=([\w-]{40,})/) || [])[1] || LS.get('stm-k'); if (!k) return;
@@ -36,7 +36,7 @@ const day = () => T.days[st.d], part = () => day().parts[st.p], stop = () => par
 const flat = T.days.flatMap((d,di) => d.parts.flatMap((p,pi) => p.stops.map((_,si) => ({d:di,p:pi,s:si}))));
 const R2 = Math.PI/180, dist = (a,b) => { const x = (b[0]-a[0])*Math.cos((a[1]+b[1])/2*R2)*111320, y = (b[1]-a[1])*110950; return Math.hypot(x,y) };
 const brg = (a,b) => (Math.atan2((b[0]-a[0])*Math.cos(a[1]*R2), b[1]-a[1])/R2+360)%360, angd = (a,b) => ((b-a+540)%360)-180;
-let aimT = null, map, mapReady, marks = [], chips = [], me = null, meMk = null, nav = null, curKey = '';
+let map, mapReady, marks = [], chips = [], me = null, meMk = null, nav = null, curKey = '';
 
 function pic(w,h,f){ const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); return c.getContext('2d').getImageData(0,0,w,h) }
 function style(){
@@ -96,8 +96,8 @@ function initMap(){
     map.addLayer({id:'t-road',type:'symbol',source:'om','source-layer':'transportation_name',minzoom:13.5,layout:{'symbol-placement':'line','text-field':['coalesce',['get','name:ja'],['get','name']],'text-font':['Noto Sans Regular'],'text-size':P(14,11,18,15),'text-letter-spacing':.08,'symbol-spacing':320},paint:tx});
     map.addLayer({id:'t-poi',type:'symbol',source:'om','source-layer':'poi',minzoom:16.2,filter:['all',['has','name'],['in',['get','class'],['literal',['restaurant','cafe','fast_food','bar','beer','shop','grocery','bakery','ice_cream','lodging','railway','attraction','museum','place_of_worship','convenience','clothing_store','library','post','toilets']]]],layout:{'text-field':['coalesce',['get','name:ja'],['get','name']],'text-font':['Noto Sans Regular'],'text-size':11.5,'text-max-width':8,'symbol-sort-key':['coalesce',['get','rank'],99],'text-padding':8},paint:{...tx,'text-color':'#5E635A'}});
     map.addLayer({id:'t-place',type:'symbol',source:'om','source-layer':'place',maxzoom:14,filter:['in',['get','class'],['literal',['city','town','village']]],layout:{'text-field':['coalesce',['get','name:ja'],['get','name']],'text-font':['Noto Sans Regular'],'text-size':['match',['get','class'],'city',16,'town',13.5,11.5],'text-padding':10},paint:tx});
-    map.on('moveend', chipsPlace); map.on('idle', () => { aimT?.(); chipsPlace() }); map.on('zoom', zoomCls); map.on('click', () => { if (!$('#days').hidden) return menu(false); if (nav) return; if (st.s >= 0) go({...st,s:-1}) });
-    map.on('dragstart', () => { aimT = null; if (nav) { nav.follow = false; $('#nrec').hidden = false } if (me) me.follow = false, $('#loc').setAttribute('aria-pressed','false') });
+    map.on('moveend', chipsPlace); map.on('idle', chipsPlace); map.on('zoom', zoomCls); map.on('click', () => { if (!$('#days').hidden) return menu(false); if (nav) return; if (st.s >= 0) go({...st,s:-1}) });
+    map.on('dragstart', () => { if (nav) { nav.follow = false; $('#nrec').hidden = false } if (me) me.follow = false, $('#loc').setAttribute('aria-pressed','false') });
     ok();
   }));
 }
@@ -107,7 +107,7 @@ function sketch(p){ const id = 'sk', key = p && p.img || ''; if (map._sk === key
 function pad(){ const H = app.clientHeight, W = app.clientWidth; const b = card.hidden ? 80 : Math.min(H*.6, H-card.offsetTop+14); return card.hidden ? {top:Math.min(126,H*.17),bottom:b,left:34,right:34} : {top:Math.min(120,H*.16),bottom:b,left:46,right:W>360?62:40} }
 const segs = () => { const s = part().stops, o = []; s.forEach((x,i) => { if (x.w && T.walk[x.w]) o.push({m:'walk',c:T.walk[x.w].c,s:i,k:x.w}); (x.ri||[]).forEach((r,j) => { if (r.g && T.geo[r.g]) o.push({m:r.i,c:r.rv ? [...T.geo[r.g]].reverse() : T.geo[r.g],s:i,r,k:r.g}) }) }); return o };
 async function showDay(fly){
-  await initMap(); aimT = null; if (st.d < 0) return; const p = part(), k = st.d+'/'+st.p, sel = st.s, fresh = curKey !== k; curKey = k;
+  await initMap(); if (st.d < 0) return; const p = part(), k = st.d+'/'+st.p, sel = st.s, fresh = curKey !== k; curKey = k;
   sketch(p); const seen = new Set(), sg = segs();
   const sorted = [...sg].sort((a,b) => (a.s===sel)-(b.s===sel));
   map.getSource('rt').setData(fc(sorted.filter(g => { const a = g.s === sel, id = g.k+a; if (seen.has(id)) return false; seen.add(id); return true }).map(g => ln(g.c,{m:g.m,on:g.s===sel,dim:sel>=0&&g.s!==sel}))));
@@ -116,9 +116,9 @@ async function showDay(fly){
   chips = list.filter(g => { const id = g.k+g.r.dep; if (byk.has(id)) return false; byk.add(id); return true }).map(g => { const e = document.createElement('div'); e.className = 'chip2'; e.style.setProperty('--c', MODE[g.m]); const tt = /^\d/.test(g.r.dep) ? `${g.r.dep}${/^\d/.test(g.r.arr)?'→'+g.r.arr:''}` : g.r.arr; e.innerHTML = `${ic(g.m)}<b>${esc(g.r.no.replace(/（.*?）/,''))}</b><em>${esc(tt.replace(' 起',''))}</em>`; return {e,c:g.c,mk:new maplibregl.Marker({element:e,anchor:'center',opacityWhenCovered:'1'}).setLngLat(g.c[0]).addTo(map)} });
   document.querySelectorAll('.mk.sel').forEach(e => e.style.zIndex = 5);
   const cam = {bearing:p.b||0,pitch:p.ter?50:0,duration:fly&&!fresh?700:0,essential:true};
-  map.setTerrain(p.ter ? {source:'dem',exaggeration:1.25} : null);
+  map.setTerrain(p.ter && sel < 0 ? {source:'dem',exaggeration:1.25} : null);
   if (sel >= 0) { const o = p.stops[sel], P = pad(), g = sg.find(x => x.s===sel && x.m==='walk'); let z = p.ter ? 13.6 : 16.6; if (g && !p.ter) { const L = T.walk[g.k].m; z = L > 1200 ? 15.3 : L > 600 ? 15.9 : 16.6 } else if (!p.ter) z = 16;
-    map.easeTo({center:o.ll,zoom:z,offset:[0,(P.top-P.bottom)/2+18],...cam}); if (p.ter) { const k0 = k+'/'+sel; let left = 5; aimT = () => { if (nav || !left-- || st.d+'/'+st.p+'/'+st.s !== k0) return aimT = null; const Y = app.clientHeight/2+(P.top-P.bottom)/2+18, X = app.clientWidth/2; for (let n=0;n<6;n++) { const q = map.project(o.ll), dx = q.x-X, dy = q.y-Y; if (Math.hypot(dx,dy) < 12) break; map.jumpTo({center:map.unproject([X+dx*.9,app.clientHeight/2+dy*.9])}) } } } }
+    map.easeTo({center:o.ll,zoom:z,offset:[0,(P.top-P.bottom)/2+18],...cam});  }
   else { const b = new maplibregl.LngLatBounds(); p.stops.forEach(o => b.extend(o.ll)); sg.filter(g => (g.m==='walk'&&g.s>0)||g.m==='ropeway').forEach(g => g.c.forEach(c => dist(c,p.stops[0].ll) < 9000 && b.extend(c)));
     const c = map.cameraForBounds(b,{padding:pad(),bearing:cam.bearing,maxZoom:16.6}); map.easeTo({...c,...cam,zoom:Math.min(c.zoom,16.6)-(p.ter?.45:sg.some(g => g.r)?.22:0)}); map._z0 = c.zoom }
   zoomCls(); setTimeout(chipsPlace, cam.duration+60);
