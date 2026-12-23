@@ -15,13 +15,13 @@ const ic = n => `<i><svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg></i
 document.querySelectorAll('i[data-i]').forEach(e => e.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${I[e.dataset.i]}</svg>`);
 const LS = { get(k){ try { return localStorage.getItem(k) } catch { return null } }, set(k,v){ try { localStorage.setItem(k,v) } catch {} } };
 
-const T = await (await fetch('data/trip.json?v=100')).json();
+const T = await (await fetch('data/trip.json?v=101')).json();
 let BK = null;
 async function unlock(){
   const k = (location.hash.match(/k=([\w-]{40,})/) || [])[1] || LS.get('stm-k'); if (!k) return;
   try {
     const b = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
-    const e = await (await fetch('../data/bookings.enc.json?v=8')).json();
+    const e = await (await fetch('../data/bookings.enc.json?v=9')).json();
     const key = await crypto.subtle.importKey('raw', b(k + '='), 'AES-GCM', false, ['decrypt']);
     BK = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:b(e.iv)}, key, b(e.ct))));
     LS.set('stm-k', k);
@@ -70,6 +70,7 @@ function initMap(){
   if (mapReady) return mapReady;
   map = new maplibregl.Map({container:'map',style:style(),center:[140.88,38.262],zoom:14,maxPitch:75,minZoom:6,maxZoom:20,attributionControl:false,localIdeographFontFamily:'"Noto Serif TC","Noto Serif JP",serif',fadeDuration:150,pitchWithRotate:false});
   map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'<a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}),'bottom-left');
+  map.once('load', () => document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'));
   map.touchZoomRotate.disableRotation(); map.dragRotate.disable();
   map.on('styleimagemissing', e => { if (map.hasImage(e.id)) return;
     if (e.id==='trees') { let s = 7; const rnd = () => (s = s*16807%2147483647)/2147483647; map.addImage('trees', pic(192,192,g => { g.strokeStyle = '#8F958A'; g.lineWidth = 1.3; for (let i=0;i<26;i++){ const x = 8+rnd()*176, y = 16+rnd()*170, h = 9+rnd()*8; g.beginPath(); g.moveTo(x,y-h); g.lineTo(x-h*.34,y); g.lineTo(x+h*.34,y); g.closePath(); g.fillStyle = '#FBFCFA'; g.fill(); g.stroke(); g.beginPath(); g.moveTo(x+h*.1,y-h*.7); g.lineTo(x+h*.26,y-1); g.stroke() } }),{pixelRatio:2}) }
@@ -93,7 +94,7 @@ function initMap(){
     map.addLayer({id:'nv-a',type:'symbol',source:'nv',filter:['!',['get','done']],layout:{'symbol-placement':'line','symbol-spacing':46,'icon-image':'chev','icon-size':P(15,.4,19,.95),'icon-allow-overlap':true,'icon-rotation-alignment':'map','icon-pitch-alignment':'map'}},'b3d');
     const tx = {'text-color':'#4B5048','text-halo-color':'#F8F9F7','text-halo-width':2.2};
     map.addLayer({id:'t-road',type:'symbol',source:'om','source-layer':'transportation_name',minzoom:13.5,layout:{'symbol-placement':'line','text-field':['coalesce',['get','name:ja'],['get','name']],'text-font':['Noto Sans Regular'],'text-size':P(14,11,18,15),'text-letter-spacing':.08,'symbol-spacing':320},paint:tx});
-    map.addLayer({id:'t-poi',type:'symbol',source:'om','source-layer':'poi',minzoom:16.2,filter:['all',['has','name'],['in',['get','class'],['literal',['restaurant','cafe','fast_food','bar','beer','shop','grocery','bakery','ice_cream','lodging','railway','bus','attraction','museum','place_of_worship','convenience','clothing_store','library','post','toilets']]]],layout:{'text-field':['coalesce',['get','name:ja'],['get','name']],'text-font':['Noto Sans Regular'],'text-size':11.5,'text-max-width':8,'symbol-sort-key':['coalesce',['get','rank'],99],'text-padding':8},paint:{...tx,'text-color':'#5E635A'}});
+    map.addLayer({id:'t-poi',type:'symbol',source:'om','source-layer':'poi',minzoom:16.2,filter:['all',['has','name'],['in',['get','class'],['literal',['restaurant','cafe','fast_food','bar','beer','shop','grocery','bakery','ice_cream','lodging','railway','attraction','museum','place_of_worship','convenience','clothing_store','library','post','toilets']]]],layout:{'text-field':['coalesce',['get','name:ja'],['get','name']],'text-font':['Noto Sans Regular'],'text-size':11.5,'text-max-width':8,'symbol-sort-key':['coalesce',['get','rank'],99],'text-padding':8},paint:{...tx,'text-color':'#5E635A'}});
     map.addLayer({id:'t-place',type:'symbol',source:'om','source-layer':'place',maxzoom:14,filter:['in',['get','class'],['literal',['city','town','village']]],layout:{'text-field':['coalesce',['get','name:ja'],['get','name']],'text-font':['Noto Sans Regular'],'text-size':['match',['get','class'],'city',16,'town',13.5,11.5],'text-padding':10},paint:tx});
     map.on('moveend', chipsPlace); map.on('zoom', zoomCls); map.on('click', () => { if (!$('#days').hidden) return menu(false); if (nav) return; if (st.s >= 0) go({...st,s:-1}) });
     map.on('dragstart', () => { if (nav) { nav.follow = false; $('#nrec').hidden = false } if (me) me.follow = false, $('#loc').setAttribute('aria-pressed','false') });
@@ -119,11 +120,12 @@ async function showDay(fly){
   if (sel >= 0) { const o = p.stops[sel], P = pad(), g = sg.find(x => x.s===sel && x.m==='walk'); let z = p.ter ? 13.6 : 16.6; if (g) { const L = T.walk[g.k].m; z = L > 1200 ? 15.3 : L > 600 ? 15.9 : 16.6 } else if (!p.ter) z = 16;
     map.easeTo({center:o.ll,zoom:z,offset:[0,(P.top-P.bottom)/2+18],...cam}) }
   else { const b = new maplibregl.LngLatBounds(); p.stops.forEach(o => b.extend(o.ll)); sg.filter(g => g.m==='walk'||g.m==='ropeway').forEach(g => g.c.forEach(c => dist(c,p.stops[0].ll) < 9000 && b.extend(c)));
-    const c = map.cameraForBounds(b,{padding:pad(),bearing:cam.bearing,maxZoom:16.6}); map.easeTo({...c,...cam,zoom:Math.min(c.zoom,16.6)-(p.ter?.45:0)}); map._z0 = c.zoom }
+    const c = map.cameraForBounds(b,{padding:pad(),bearing:cam.bearing,maxZoom:16.6}); map.easeTo({...c,...cam,zoom:Math.min(c.zoom,16.6)-(p.ter?.45:sg.some(g => g.r)?.22:0)}); map._z0 = c.zoom }
   zoomCls(); setTimeout(chipsPlace, cam.duration+60);
 }
 /* 把班次標籤放在畫面看得到的那一段路線中間，避開地點名稱 */
-function chipsPlace(){ if (nav || st.d < 0) return; const W = app.clientWidth, H = card.hidden ? app.clientHeight-30 : card.offsetTop, box = marks.flatMap(m => { const r = m.getElement().querySelector('.nm').getBoundingClientRect(), d = m.getElement().querySelector('.dot').getBoundingClientRect(), a = app.getBoundingClientRect(); return [r,d].map(q => [q.left-a.left-3,q.top-a.top-3,q.right-a.left+3,q.bottom-a.top+3]) });
+function labelsFit(){ const A = app.getBoundingClientRect(), L = $('#loc').getBoundingClientRect(); marks.forEach(m => { const n = m.getElement().querySelector('.nm'); n.style.marginLeft = ''; const r = n.getBoundingClientRect(); if (r.right < A.left+24 || r.left > A.right-24) return; let d = 0; if (r.left < A.left+8) d = A.left+8-r.left; else if (r.right > A.right-8) d = A.right-8-r.right; if (L.width && r.bottom > L.top-4 && r.top < L.bottom+64 && r.right+d > L.left-6) d = L.left-6-r.right; if (Math.abs(d) < 90) n.style.marginLeft = d+'px' }) }
+function chipsPlace(){ if (nav || st.d < 0) return; labelsFit(); const W = app.clientWidth, H = card.hidden ? app.clientHeight-30 : card.offsetTop, box = marks.flatMap(m => { const r = m.getElement().querySelector('.nm').getBoundingClientRect(), d = m.getElement().querySelector('.dot').getBoundingClientRect(), a = app.getBoundingClientRect(); return [r,d].map(q => [q.left-a.left-3,q.top-a.top-3,q.right-a.left+3,q.bottom-a.top+3]) });
   chips.forEach(o => { const P = o.c.map(q => map.project(q)), S = []; for (let i=1;i<P.length;i++){ const a = P[i-1], b = P[i], L = Math.hypot(b.x-a.x,b.y-a.y), n = Math.min(60,Math.max(1,Math.ceil(L/14))); for (let k=0;k<n;k++){ const t = (k+.5)/n, x = a.x+(b.x-a.x)*t, y = a.y+(b.y-a.y)*t; if (x > 8 && x < W-8 && y > 72 && y < H-14) S.push([x,y]) } }
     const w = (o.e.offsetWidth||150)/2+3, h = 17; let best = null, bd = 1e9; const mid = S.length/2;
     S.forEach((q,i) => { for (const [dx,dy] of [[0,0],[0,-26],[0,26],[w+8,0],[-w-8,0]]) { const x = Math.min(W-w-6,Math.max(w+6,q[0]+dx)), y = q[1]+dy; if (y < 80 || y > H-20 || box.some(b => x-w < b[2] && x+w > b[0] && y-h < b[3] && y+h > b[1])) continue; const c = Math.abs(i-mid)/S.length*60+Math.abs(dy)*.5+Math.abs(dx)*.25+Math.abs(x-q[0]-dx)*.4; if (c < bd) { bd = c; best = [x,y] } } });
@@ -145,7 +147,7 @@ function onFix(){ if (!map || !me) return; if (nav && nav.sim) return; puck().se
 $('#loc').onclick = async () => { const b = $('#loc'); if (st.d < 0) go({d:todayIdx(),p:0,s:-1}); b.classList.add('busy'); compass(); try { await watch() } catch (e) { b.classList.remove('busy'); return toast(why(e)) } b.classList.remove('busy'); await initMap(); onFix();
   const near = Math.min(...part().stops.map(o => dist(o.ll,me.ll))); if (near > 60000) return toast(`你現在離這裡 ${Math.round(near/1000).toLocaleString()} 公里，到了當地就會標出你們的位置`);
   me.follow = true; b.setAttribute('aria-pressed','true'); map.easeTo({center:me.ll,zoom:Math.max(15.5,map.getZoom()),duration:700}) };
-function todayIdx(){ const d = new Date(), k = `${d.getMonth()+1}.${d.getDate()}`, i = T.days.findIndex(x => x.d === k); return i < 0 ? 0 : i }
+function todayIdx(){ const d = new Date(), k = `${d.getMonth()+1}/${d.getDate()}`, i = T.days.findIndex(x => x.d === k); return i < 0 ? 0 : i }
 
 /* ---------- 導航 ---------- */
 const TURN = {left:'左轉',right:'右轉',sl:'靠左走',sr:'靠右走',ul:'往左後方轉',ur:'往右後方轉',u:'迴轉',s:'直走',end:'到了'};
@@ -201,19 +203,30 @@ over.onclick = e => { if (!$('#days').hidden) return menu(false); const p = e.ta
 const hl = t => esc(t).replace(/(はやぶさ ?\d+|こまち ?\d+|あすなろ號)/g,'<b class="tn">$1</b>').replace(/(¥[\d,]+)/g,'<b class="pr">$1</b>').replace(/(\d{1,2}:\d{2})/g,'<b class="tm">$1</b>');
 const rows = n => n.map(([k,x]) => `<dt>${esc(k)}</dt><dd>${hl(x)}</dd>`).join('');
 const bkRows = ids => ids.map(i => { const b = BK[i]; return `<div class="t">${esc(b.title === stop().name ? '訂房' : b.title)}</div>` + b.rows.map(([k,x]) => `<dt>${esc(k)}</dt><dd>${esc(x)}</dd>`).join('') }).join('');
-const ticket = r => `<div class="tk" style="--c:${MODE[r.i]}"><div class="k1">${ic(r.i)}<b>${esc(r.no)}</b>${r.yen ? `<em class="${/¥/.test(r.yen)?'':'q'}">${esc(r.yen)}</em>` : ''}</div><div class="k2"><span>${r.dep ? `<b>${esc(r.dep)}</b>` : ''}${esc(r.a)}</span><u>→</u><span>${/^\d/.test(r.arr)||/^約 \d+:/.test(r.arr) ? `<b>${esc(r.arr)}</b>${esc(r.b)}` : `${esc(r.b)}<small>${esc(r.arr)}</small>`}</span></div>${r.alt ? `<div class="k3">其他班次　${hl(r.alt)}</div>` : ''}${r.note ? `<div class="k4">${esc(r.note)}</div>` : ''}</div>`;
+const isT = t => /^\d{1,2}:\d\d$/.test(t), mins = t => { const [h,m] = t.split(':').map(Number); return h*60+m };
+const shortNo = r => r.no.replace('台灣虎航 ','').replace(/（.*?）/,'').replace(/^弘南鐵道 大鰐線 /,'').replace(/^津輕鐵道 /,'');
+/* 卡片最下面的方塊：幾點、搭哪一班。點開是前後班次 */
+const ticket = (r,i) => { const T1 = isT(r.dep) ? r.dep : r.dep || r.arr; return `<${r.url ? 'button' : 'div'} class="tk" data-r="${i}" style="--c:${MODE[r.i]}">${ic(r.i)}<span class="a"><b class="${isT(T1)?'':'w'}">${esc(T1)}</b>${r.f ? `<em class="${r.f==='已買票'?'ok':''}">${esc(r.f)}</em>` : /¥/.test(r.yen) ? `<u>${esc(r.yen)}</u>` : ''}</span><span class="n">${esc(shortNo(r))}</span><span class="g">往 ${esc(r.b)}</span></${r.url ? 'button' : 'div'}>` };
+const host = u => /jreast/.test(u) ? 'JR 東日本時刻表' : /jrbus/.test(u) ? 'JR 巴士時刻表' : /yamagatakotsu/.test(u) ? '山交巴士時刻表' : /ugokotsu/.test(u) ? '羽後交通時刻表' : /tsutetsu/.test(u) ? '津輕鐵道時刻表' : /konantetsudo/.test(u) ? '弘南鐵道時刻表' : /kenpokubus/.test(u) ? '岩手縣北巴士時刻表' : '官網';
+let popFrom = null;
+function pop(r, el){ popFrom = el; const P = $('#pop'), dur = (a,b) => `${(mins(b)-mins(a))} 分`; const nm = r.tt?.some(q => q[2]);
+  P.style.setProperty('--c',MODE[r.i]);
+  P.innerHTML = `<div class="sq" role="dialog" aria-modal="true" aria-label="${esc(r.no)}"><button class="x" aria-label="關閉">${ic('x')}</button><h3>${ic(r.i)}${esc(shortNo(r))}</h3><div class="ft">${esc(r.a)} → ${esc(r.b)}${r.yen ? `<b class="${/¥/.test(r.yen)?'pr':''}">${esc(r.yen)}</b>` : ''}</div>${r.tt?.length ? `<table><thead><tr><th>出發</th><th>時長</th><th>到達</th>${nm?'<th></th>':''}</tr></thead><tbody>${r.tt.map(q => `<tr class="${q[0]===r.dep?'on':''}"${q[0]===r.dep?' aria-current="true"':''}><td>${q[0]}</td><td>${dur(q[0],q[1])}</td><td>${q[1]}</td>${nm?`<td>${esc(q[2]||'')}</td>`:''}</tr>`).join('')}</tbody></table>` : `<div class="one">${[isT(r.dep)||/^\d/.test(r.dep) ? r.dep : '', r.arr].filter(Boolean).map(esc).join('　')}</div>`}${r.more ? `<p>${hl(r.more)}</p>` : ''}<a href="${esc(r.url)}" target="_blank" rel="noopener">${host(r.url)}<i><svg viewBox="0 0 24 24"><path d="M8 16 17 7M9.500 7H17v7.500"/></svg></i></a></div>`;
+  P.hidden = false; const q = P.firstChild, A = app.getBoundingClientRect(), b = el.getBoundingClientRect(); const top = Math.max(76,Math.min(b.top-A.top-q.offsetHeight-10, app.clientHeight-q.offsetHeight-20)); q.style.top = top+'px'; q.style.transformOrigin = `${b.left+b.width/2-A.left-q.offsetLeft}px 100%`; q.classList.add('in'); P.querySelector('.x').focus({preventScroll:true}) }
+function unpop(){ const P = $('#pop'); if (P.hidden) return false; P.hidden = true; popFrom?.focus?.({preventScroll:true}); popFrom = null; return true }
+$('#pop').addEventListener('click', e => { if (e.target.id === 'pop' || e.target.closest('.x')) unpop() });
 function renderCard(){
   if (st.s < 0 || st.d < 0) { card.hidden = true; return }
   const o = stop(), c = CAT[o.cat], w = T.walk[o.w], nv = 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(o.q);
-  card.innerHTML = `<div class="in" style="--c:${c[1]}"><div class="when"><span class="ct">${c[0]}</span>${day().d}　${esc(o.t)}</div><div class="hd"><h2>${esc(o.name)}</h2><a class="nav" href="${nv}" target="_blank" rel="noopener" aria-label="在 Google 地圖開啟${esc(o.name)}">${ic('pin')}</a></div>${(o.ri||[]).map(ticket).join('')}<p>${esc(o.p)}</p>${o.n.length ? `<dl>${rows(o.n)}</dl>` : ''}${BK && o.bk ? `<dl class="bk">${bkRows(o.bk)}</dl>` : ''}</div>${w ? `<button class="walkgo">${ic('walk')}<b>走路帶路</b><span>${mt(w.m)}・約 ${Math.max(1,Math.round(w.m/70))} 分鐘</span></button>` : ''}`;
-  card.hidden = false; card.style.transform = ''; card.style.opacity = ''; const g = card.querySelector('.walkgo'); if (g) g.onclick = startNav;
+  card.innerHTML = `<div class="in" style="--c:${c[1]}"><div class="when"><span class="ct">${c[0]}</span>${day().d}　${esc(o.t)}</div><div class="hd"><h2>${esc(o.name)}</h2><a class="nav" href="${nv}" target="_blank" rel="noopener" aria-label="在 Google 地圖開啟${esc(o.name)}">${ic('pin')}</a></div><p>${esc(o.p)}</p>${o.n.length ? `<dl>${rows(o.n)}</dl>` : ''}${BK && o.bk ? `<dl class="bk">${bkRows(o.bk)}</dl>` : ''}</div>${(o.ri||[]).length ? `<div class="tks n${Math.min(3,o.ri.length)}">${o.ri.map(ticket).join('')}</div>` : ''}${w ? `<button class="walkgo">${ic('walk')}<b>走路帶路</b><span>${mt(w.m)}・約 ${Math.max(1,Math.round(w.m/70))} 分鐘</span></button>` : ''}`;
+  card.hidden = false; card.style.transform = ''; card.style.opacity = ''; const g = card.querySelector('.walkgo'); if (g) g.onclick = startNav; card.querySelectorAll('button.tk').forEach(b => b.onclick = () => { if (!moved) pop(o.ri[+b.dataset.r], b) });
 }
 function chrome(){
   const all = st.d < 0; app.classList.toggle('all',all); $('#title').hidden = !all; $('#yen').hidden = st.s >= 0; $('#pickLabel').textContent = all ? '全部' : day().d; $('#loc').hidden = all;
   const ps = all || day().parts.length < 2 ? [] : day().parts; $('#parts').innerHTML = ps.map((p,i) => `<button data-p="${i}" aria-current="${i===st.p}"><span>${esc(p.name)}</span></button>`).join('');
   $('#days').innerHTML = `<h2>行程</h2><button class="all" data-d="-1" aria-current="${all}">全部</button>` + T.days.map((d,i) => `<button data-d="${i}" aria-current="${i===st.d}"><em>${d.d}</em><u>${d.w}</u>${esc(d.name)}</button>`).join('');
 }
-function render(fly = true){ if (nav) return; renderCard(); chrome(); $('#stage').hidden = st.d >= 0; if (st.d < 0) overview(); else showDay(fly).catch(e => { console.error(e); toast('地圖載不出來，檢查一下網路') }); $('#loc').style.bottom = card.hidden ? '' : (app.clientHeight-card.offsetTop+12)+'px' }
+function render(fly = true){ if (nav) return; $('#pop').hidden = true; renderCard(); chrome(); $('#stage').hidden = st.d >= 0; if (st.d < 0) overview(); else showDay(fly).catch(e => { console.error(e); toast('地圖載不出來，檢查一下網路') }); $('#loc').style.bottom = card.hidden ? '' : (app.clientHeight-card.offsetTop+12)+'px' }
 function go(n, push = true){ const was = st.s >= 0; st = {...n}; if (push) { try { was && st.s >= 0 ? history.replaceState(st,'') : history.pushState(st,'') } catch {} } menu(false); render() }
 function step(k){ if (st.d < 0) return; let i = flat.findIndex(f => f.d===st.d && f.p===st.p && f.s===st.s); i = i < 0 ? flat.findIndex(f => f.d===st.d && f.p===st.p) + (k > 0 ? 0 : -1) : i+k;
   if (T.days[st.d].opt && st.s >= 0 && flat[i] && flat[i].d===st.d && flat[i].p!==st.p) i = k > 0 ? flat.findIndex(f => f.d===st.d+1) : flat.findIndex(f => f.d===st.d)-1;
@@ -225,13 +238,13 @@ $('#pick').onclick = () => menu($('#days').hidden);
 $('#days').onclick = e => { const b = e.target.closest('[data-d]'); if (b) go({d:+b.dataset.d,p:0,s:-1}) };
 $('#parts').onclick = e => { const b = e.target.closest('[data-p]'); if (b) go({d:st.d,p:+b.dataset.p,s:-1}) };
 /* 卡片：手指往左撥＝下一站，往右撥＝上一站（子芸錄影確認，不要再改）。地圖上的手勢留給拖動 */
-let t0 = null;
+let t0 = null, moved = false;
 card.addEventListener('touchstart', e => { const x = e.touches[0].clientX; if (e.cancelable && !e.target.closest('button,a') && (x < 30 || x > innerWidth-30)) e.preventDefault() }, {passive:false});
-card.addEventListener('pointerdown', e => t0 = {x:e.clientX,y:e.clientY});
-addEventListener('pointermove', e => { if (!t0) return; const dx = e.clientX-t0.x; if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(e.clientY-t0.y)*1.2) return; card.style.transition = 'none'; card.style.transform = `translateX(${dx*.7}px)` });
+card.addEventListener('pointerdown', e => { t0 = {x:e.clientX,y:e.clientY}; moved = false });
+addEventListener('pointermove', e => { if (!t0) return; const dx = e.clientX-t0.x; if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(e.clientY-t0.y)*1.2) return; moved = true; card.style.transition = 'none'; card.style.transform = `translateX(${dx*.7}px)` });
 addEventListener('pointerup', e => { if (!t0) return; const dx = e.clientX-t0.x, dy = e.clientY-t0.y; t0 = null; card.style.transition = ''; if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)*1.4) step(dx < 0 ? 1 : -1); else card.style.transform = '' });
 addEventListener('pointercancel', () => { t0 = null; card.style.transition = ''; card.style.transform = '' });
-addEventListener('keydown', e => { if (!$('#ledger').hidden) { if (e.key==='Escape') ledger(false); return } if (nav) { if (e.key==='Escape') history.back(); return } if (e.key==='ArrowRight') step(1); if (e.key==='ArrowLeft') step(-1); if (e.key==='Escape') { if (!$('#days').hidden) menu(false); else if (st.s >= 0) go({...st,s:-1}); else if (st.d >= 0) go({d:-1,p:0,s:-1}) } });
+addEventListener('keydown', e => { if (e.key==='Escape' && unpop()) return; if (!$('#pop').hidden) return; if (!$('#ledger').hidden) { if (e.key==='Escape') ledger(false); return } if (nav) { if (e.key==='Escape') history.back(); return } if (e.key==='ArrowRight') step(1); if (e.key==='ArrowLeft') step(-1); if (e.key==='Escape') { if (!$('#days').hidden) menu(false); else if (st.s >= 0) go({...st,s:-1}); else if (st.d >= 0) go({d:-1,p:0,s:-1}) } });
 addEventListener('popstate', e => { if (!$('#ledger').hidden) { $('#ledger').hidden = true; return } const n = e.state ? {d:e.state.d,p:e.state.p,s:e.state.s} : {d:-1,p:0,s:-1}; if (nav) { st = n; return endNav() } st = n; menu(false); render() });
 addEventListener('hashchange', async () => { await unlock(); render() });
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { map?.resize(); if (!nav) render(false) }, 150) });
@@ -257,7 +270,7 @@ function drawLedger(){
   <fieldset class="w"><legend>誰要分</legend><div class="seg">${M.map((m,i) => `<label><input type="checkbox" name="for" value="${i}" checked><span>${m}</span></label>`).join('')}</div></fieldset>
   <label class="w">日期<input type="date" name="date" id="f-date" value="${keep.date||today()}"></label>
   <div class="err" role="alert"></div><button class="go">記下來</button></form>
-  <h3>明細</h3>${live().length ? `<ul class="items">${live().map(e => `<li><div><b>${esc(e.what)}</b><small>${e.date.slice(5).replace('-','.')}　${M[e.by]}付${e.for.length===M.length?'，三個人分':'，'+e.for.map(i => M[i]).join('、')+(e.for.length>1?'分':'的')}</small></div><em>${money(e.amt,e.cur)}</em><button data-del="${e.id}" aria-label="刪除 ${esc(e.what)}">${ic('x')}</button></li>`).join('')}</ul>` : '<p class="empty">還沒有紀錄。</p>'}
+  <h3>明細</h3>${live().length ? `<ul class="items">${live().map(e => `<li><div><b>${esc(e.what)}</b><small>${e.date.slice(5).split('-').map(Number).join('/')}　${M[e.by]}付${e.for.length===M.length?'，三個人分':'，'+e.for.map(i => M[i]).join('、')+(e.for.length>1?'分':'的')}</small></div><em>${money(e.amt,e.cur)}</em><button data-del="${e.id}" aria-label="刪除 ${esc(e.what)}">${ic('x')}</button></li>`).join('')}</ul>` : '<p class="empty">還沒有紀錄。</p>'}
   <div class="share"><button id="exp">複製帳目</button><button id="imp">貼上別人的帳目</button></div><div id="io"></div>
   <p class="hint">每支手機各記各的。按「複製帳目」傳到群組，其他人貼上就會合併，重複的不會算兩次。</p>`;
 }

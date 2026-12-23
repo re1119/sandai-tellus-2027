@@ -15,13 +15,13 @@ const ic = n => `<i><svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg></i
 document.querySelectorAll('i[data-i]').forEach(e => e.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${I[e.dataset.i]}</svg>`);
 const LS = { get(k){ try { return localStorage.getItem(k) } catch { return null } }, set(k,v){ try { localStorage.setItem(k,v) } catch {} } };
 
-const T = await (await fetch('data/trip.json?v=8')).json();
+const T = await (await fetch('data/trip.json?v=9')).json();
 let BK = null;
 async function unlock(){
   const k = (location.hash.match(/k=([\w-]{40,})/) || [])[1] || LS.get('stm-k'); if (!k) return;
   try {
     const b = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
-    const e = await (await fetch('data/bookings.enc.json?v=8')).json();
+    const e = await (await fetch('data/bookings.enc.json?v=9')).json();
     const key = await crypto.subtle.importKey('raw', b(k + '='), 'AES-GCM', false, ['decrypt']);
     BK = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:b(e.iv)}, key, b(e.ct))));
     LS.set('stm-k', k);
@@ -188,7 +188,7 @@ function drawLedger(){
   <fieldset class="w"><legend>誰要分</legend><div class="seg">${M.map((m,i) => `<label><input type="checkbox" name="for" value="${i}" checked><span>${m}</span></label>`).join('')}</div></fieldset>
   <label class="w">日期<input type="date" name="date" id="f-date" value="${keep.date||today()}"></label>
   <div class="err" role="alert"></div><button class="go">記下來</button></form>
-  <h3>明細</h3>${live().length ? `<ul class="items">${live().map(e => `<li><div><b>${esc(e.what)}</b><small>${e.date.slice(5).replace('-','.')}　${M[e.by]}付${e.for.length===M.length?'，三個人分':'，'+e.for.map(i => M[i]).join('、')+(e.for.length>1?'分':'的')}</small></div><em>${money(e.amt,e.cur)}</em><button data-del="${e.id}" aria-label="刪除 ${esc(e.what)}">${ic('x')}</button></li>`).join('')}</ul>` : '<p class="empty">還沒有紀錄。</p>'}
+  <h3>明細</h3>${live().length ? `<ul class="items">${live().map(e => `<li><div><b>${esc(e.what)}</b><small>${e.date.slice(5).split('-').map(Number).join('/')}　${M[e.by]}付${e.for.length===M.length?'，三個人分':'，'+e.for.map(i => M[i]).join('、')+(e.for.length>1?'分':'的')}</small></div><em>${money(e.amt,e.cur)}</em><button data-del="${e.id}" aria-label="刪除 ${esc(e.what)}">${ic('x')}</button></li>`).join('')}</ul>` : '<p class="empty">還沒有紀錄。</p>'}
   <div class="share"><button id="exp">複製帳目</button><button id="imp">貼上別人的帳目</button></div><div id="io"></div>
   <p class="hint">每支手機各記各的。按「複製帳目」傳到群組，其他人貼上就會合併，重複的不會算兩次。</p>`;
 }
