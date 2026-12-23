@@ -15,13 +15,13 @@ const ic = n => `<i><svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg></i
 document.querySelectorAll('i[data-i]').forEach(e => e.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${I[e.dataset.i]}</svg>`);
 const LS = { get(k){ try { return localStorage.getItem(k) } catch { return null } }, set(k,v){ try { localStorage.setItem(k,v) } catch {} } };
 
-const T = await (await fetch('data/trip.json?v=5')).json();
+const T = await (await fetch('data/trip.json?v=6')).json();
 let BK = null;
 async function unlock(){
   const k = (location.hash.match(/k=([\w-]{40,})/) || [])[1] || LS.get('stm-k'); if (!k) return;
   try {
     const b = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
-    const e = await (await fetch('data/bookings.enc.json?v=5')).json();
+    const e = await (await fetch('data/bookings.enc.json?v=6')).json();
     const key = await crypto.subtle.importKey('raw', b(k + '='), 'AES-GCM', false, ['decrypt']);
     BK = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:b(e.iv)}, key, b(e.ct))));
     LS.set('stm-k', k);
@@ -132,12 +132,12 @@ function render(){
   renderCard(); chrome(); const v = view(), swap = curMap !== (st.d < 0 ? 'tohoku' : part().m); over.classList.add('off'); base(v); clearTimeout(tm);
   tm = setTimeout(() => { draw(v); over.classList.remove('off') }, window.__still ? 0 : swap ? 160 : 330);
 }
-function go(n, push = true){ st = {...n}; if (push) { try { history.pushState(st, '') } catch {} } menu(false); render() }
+function go(n, push = true){ const was = st.s >= 0; st = {...n}; if (push) { try { was && st.s >= 0 ? history.replaceState(st, '') : history.pushState(st, '') } catch {} } menu(false); render() }
 function step(k){ if (st.d < 0) return; let i = flat.findIndex(f => f.d===st.d && f.p===st.p && f.s===st.s); i = i < 0 ? flat.findIndex(f => f.d===st.d && f.p===st.p) + (k > 0 ? 0 : -1) : i+k;
   if (T.days[st.d].opt && st.s >= 0 && flat[i] && flat[i].d===st.d && flat[i].p!==st.p) i = k > 0 ? flat.findIndex(f => f.d===st.d+1) : flat.findIndex(f => f.d===st.d)-1;
   if (!flat[i]) return bounce(k);
-  if (card.hidden) return go(flat[i]); card.style.transition = ''; card.style.transform = `translateX(${-k*110}%)`; card.style.opacity = 0; setTimeout(() => { go(flat[i]); card.style.transition = 'none'; card.style.transform = `translateX(${k*50}%)`; card.style.opacity = 0; card.offsetWidth; card.style.transition = ''; card.style.transform = ''; card.style.opacity = '' }, 170) }
-function bounce(k){ card.style.transition = ''; card.style.transform = `translateX(${-k*14}px)`; setTimeout(() => card.style.transform = '', 160) }
+  if (card.hidden) return go(flat[i]); card.style.transition = ''; card.style.transform = `translateX(${k*110}%)`; card.style.opacity = 0; setTimeout(() => { go(flat[i]); card.style.transition = 'none'; card.style.transform = `translateX(${-k*50}%)`; card.style.opacity = 0; card.offsetWidth; card.style.transition = ''; card.style.transform = ''; card.style.opacity = '' }, 170) }
+function bounce(k){ card.style.transition = ''; card.style.transform = `translateX(${k*14}px)`; setTimeout(() => card.style.transform = '', 160) }
 function menu(o){ $('#days').hidden = !o; $('#pick').setAttribute('aria-expanded', o) }
 
 $('#pick').onclick = () => menu($('#days').hidden);
@@ -151,10 +151,12 @@ over.onclick = e => { if (Date.now()-swiped < 350) return; if (!$('#days').hidde
   if (st.d < 0) return; const r = app.getBoundingClientRect(), v = view(), x = e.clientX-r.left, y = e.clientY-r.top; let b = -1, bd = 34;
   part().stops.forEach((o,i) => { const q = v.f(o.at), d = Math.hypot(q[0]-x,q[1]-y); if (d < bd) { bd = d; b = i } });
   if (b >= 0 && b !== st.s) go({...st,s:b}); else if (st.s >= 0) go({...st,s:-1}) };
-/* 跟滑照片一樣：下一站在右邊（往左撥），上一站在左邊（往右撥） */
+/* 手指往右撥＝下一站，往左撥＝上一站 */
+/* 擋掉 iPhone 從螢幕邊緣滑動的「上一頁／下一頁」 */
+app.addEventListener('touchstart', e => { if (st.d < 0 || e.touches.length !== 1 || e.target.closest('button,a,input,textarea,.ledger,.days,.legs')) return; const x = e.touches[0].clientX; if (e.cancelable && (x < 30 || x > innerWidth-30)) e.preventDefault() }, {passive:false});
 let t0 = null;
 app.addEventListener('pointerdown', e => { if (e.target.closest('.legs,.ledger,.days,.top')) return; t0 = {x:e.clientX,y:e.clientY} });
-app.addEventListener('pointerup', e => { if (!t0) return; const dx = e.clientX-t0.x, dy = e.clientY-t0.y; t0 = null; if (st.d >= 0 && Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)*1.4) { swiped = Date.now(); step(dx < 0 ? 1 : -1) } else if (!card.hidden) { card.style.transition = ''; card.style.transform = '' } });
+app.addEventListener('pointerup', e => { if (!t0) return; const dx = e.clientX-t0.x, dy = e.clientY-t0.y; t0 = null; if (st.d >= 0 && Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)*1.4) { swiped = Date.now(); step(dx > 0 ? 1 : -1) } else if (!card.hidden) { card.style.transition = ''; card.style.transform = '' } });
 app.addEventListener('pointermove', e => { if (!t0 || card.hidden) return; const dx = e.clientX-t0.x; if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(e.clientY-t0.y)*1.2) return; card.style.transition = 'none'; card.style.transform = `translateX(${dx*.7}px)` });
 app.addEventListener('pointercancel', () => { t0 = null; card.style.transition = ''; card.style.transform = '' });
 addEventListener('keydown', e => { if (!$('#ledger').hidden) { if (e.key==='Escape') ledger(false); return } if (e.key==='ArrowRight') step(1); if (e.key==='ArrowLeft') step(-1); if (e.key==='Escape') { if (!$('#days').hidden) menu(false); else if (st.s >= 0) go({...st,s:-1}); else if (st.d >= 0) go({d:-1,p:0,s:-1}) } });
