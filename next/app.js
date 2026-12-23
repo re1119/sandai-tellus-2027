@@ -15,7 +15,7 @@ const ic = n => `<i><svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg></i
 document.querySelectorAll('i[data-i]').forEach(e => e.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${I[e.dataset.i]}</svg>`);
 const LS = { get(k){ try { return localStorage.getItem(k) } catch { return null } }, set(k,v){ try { localStorage.setItem(k,v) } catch {} } };
 
-const T = await (await fetch('data/trip.json?v=101')).json();
+const T = await (await fetch('data/trip.json?v=102')).json();
 let BK = null;
 async function unlock(){
   const k = (location.hash.match(/k=([\w-]{40,})/) || [])[1] || LS.get('stm-k'); if (!k) return;
@@ -88,10 +88,10 @@ function initMap(){
     add('r-rope',m('ropeway'),{'line-color':MODE.ropeway,'line-width':4,'line-dasharray':[3,1.8],'line-opacity':op},'butt');
     add('r-walk',m('walk'),{'line-color':MODE.walk,'line-width':P(12,3,16,5.2),'line-dasharray':[.01,1.7],'line-opacity':op});
     map.addLayer({id:'acc',type:'fill',source:'acc',paint:{'fill-color':'#2F7BE5','fill-opacity':.13}});
-    map.addLayer({id:'nv-c',type:'line',source:'nv',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-width':P(15,12,19,34)}},'b3d');
-    map.addLayer({id:'nv',type:'line',source:'nv',filter:['!',['get','done']],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#F7B92E','line-width':P(15,8,19,25)}},'b3d');
-    map.addLayer({id:'nv-d',type:'line',source:'nv',filter:['get','done'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#D9DBD5','line-width':P(15,8,19,25)}},'b3d');
-    map.addLayer({id:'nv-a',type:'symbol',source:'nv',filter:['!',['get','done']],layout:{'symbol-placement':'line','symbol-spacing':46,'icon-image':'chev','icon-size':P(15,.4,19,.95),'icon-allow-overlap':true,'icon-rotation-alignment':'map','icon-pitch-alignment':'map'}},'b3d');
+    map.addLayer({id:'nv-c',type:'line',source:'nv',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-width':P(15,13,19,48)}});
+    map.addLayer({id:'nv',type:'line',source:'nv',filter:['!',['get','done']],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#F7B92E','line-width':P(15,8.5,19,36)}});
+    map.addLayer({id:'nv-d',type:'line',source:'nv',filter:['get','done'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#D9DBD5','line-width':P(15,8.5,19,36)}});
+    map.addLayer({id:'nv-a',type:'symbol',source:'nv',filter:['!',['get','done']],layout:{'symbol-placement':'line','symbol-spacing':62,'icon-image':'chev','icon-size':P(15,.4,19,1.3),'icon-allow-overlap':true,'icon-rotation-alignment':'map','icon-pitch-alignment':'map'}});
     const tx = {'text-color':'#4B5048','text-halo-color':'#F8F9F7','text-halo-width':2.2};
     map.addLayer({id:'t-road',type:'symbol',source:'om','source-layer':'transportation_name',minzoom:13.5,layout:{'symbol-placement':'line','text-field':['coalesce',['get','name:ja'],['get','name']],'text-font':['Noto Sans Regular'],'text-size':P(14,11,18,15),'text-letter-spacing':.08,'symbol-spacing':320},paint:tx});
     map.addLayer({id:'t-poi',type:'symbol',source:'om','source-layer':'poi',minzoom:16.2,filter:['all',['has','name'],['in',['get','class'],['literal',['restaurant','cafe','fast_food','bar','beer','shop','grocery','bakery','ice_cream','lodging','railway','attraction','museum','place_of_worship','convenience','clothing_store','library','post','toilets']]]],layout:{'text-field':['coalesce',['get','name:ja'],['get','name']],'text-font':['Noto Sans Regular'],'text-size':11.5,'text-max-width':8,'symbol-sort-key':['coalesce',['get','rank'],99],'text-padding':8},paint:{...tx,'text-color':'#5E635A'}});
@@ -111,9 +111,9 @@ async function showDay(fly){
   sketch(p); const seen = new Set(), sg = segs();
   const sorted = [...sg].sort((a,b) => (a.s===sel)-(b.s===sel));
   map.getSource('rt').setData(fc(sorted.filter(g => { const a = g.s === sel, id = g.k+a; if (seen.has(id)) return false; seen.add(id); return true }).map(g => ln(g.c,{m:g.m,on:g.s===sel,dim:sel>=0&&g.s!==sel}))));
-  marks.forEach(m => m.remove()); marks = p.stops.map((o,i) => { const e = document.createElement('div'); const up = o.lab[1] < 0; e.className = `mk ${up?'up':'dn'} ${o.lab[2]||'c'} ${i===sel?'sel':''}`; e.style.setProperty('--c', CAT[o.cat][1]); e.innerHTML = `<button aria-label="${esc(o.name)}"><i class="dot">${i+1}</i><span class="nm"><b>${esc(o.sh||o.name)}</b><small>${esc(o.t)}</small></span></button>`; e.firstChild.onclick = ev => { ev.stopPropagation(); if (nav) return; go({...st,s:i}) }; return new maplibregl.Marker({element:e,anchor:'center'}).setLngLat(o.ll).addTo(map) });
+  marks.forEach(m => m.remove()); marks = p.stops.map((o,i) => { const e = document.createElement('div'); const up = o.lab[1] < 0; e.className = `mk ${up?'up':'dn'} ${o.lab[2]||'c'} ${i===sel?'sel':''}`; e.style.setProperty('--c', CAT[o.cat][1]); e.innerHTML = `<button aria-label="${esc(o.name)}"><i class="dot">${i+1}</i><span class="nm"><b>${esc(o.sh||o.name)}</b><small>${esc(o.t)}</small></span></button>`; e.firstChild.onclick = ev => { ev.stopPropagation(); if (nav) return; go({...st,s:i}) }; return new maplibregl.Marker({element:e,anchor:'center',opacityWhenCovered:'1'}).setLngLat(o.ll).addTo(map) });
   chips.forEach(c => c.mk.remove()); const list = sg.filter(g => g.r && (sel < 0 || g.s===sel)); const byk = new Set();
-  chips = list.filter(g => { const id = g.k+g.r.dep; if (byk.has(id)) return false; byk.add(id); return true }).map(g => { const e = document.createElement('div'); e.className = 'chip2'; e.style.setProperty('--c', MODE[g.m]); const tt = /^\d/.test(g.r.dep) ? `${g.r.dep}${/^\d/.test(g.r.arr)?'→'+g.r.arr:''}` : g.r.arr; e.innerHTML = `${ic(g.m)}<b>${esc(g.r.no.replace(/（.*?）/,''))}</b><em>${esc(tt.replace(' 起',''))}</em>`; return {e,c:g.c,mk:new maplibregl.Marker({element:e,anchor:'center'}).setLngLat(g.c[0]).addTo(map)} });
+  chips = list.filter(g => { const id = g.k+g.r.dep; if (byk.has(id)) return false; byk.add(id); return true }).map(g => { const e = document.createElement('div'); e.className = 'chip2'; e.style.setProperty('--c', MODE[g.m]); const tt = /^\d/.test(g.r.dep) ? `${g.r.dep}${/^\d/.test(g.r.arr)?'→'+g.r.arr:''}` : g.r.arr; e.innerHTML = `${ic(g.m)}<b>${esc(g.r.no.replace(/（.*?）/,''))}</b><em>${esc(tt.replace(' 起',''))}</em>`; return {e,c:g.c,mk:new maplibregl.Marker({element:e,anchor:'center',opacityWhenCovered:'1'}).setLngLat(g.c[0]).addTo(map)} });
   document.querySelectorAll('.mk.sel').forEach(e => e.style.zIndex = 5);
   const cam = {bearing:p.b||0,pitch:p.ter?50:0,duration:fly&&!fresh?700:0,essential:true};
   map.setTerrain(p.ter ? {source:'dem',exaggeration:1.25} : null);
@@ -124,8 +124,15 @@ async function showDay(fly){
   zoomCls(); setTimeout(chipsPlace, cam.duration+60);
 }
 /* 把班次標籤放在畫面看得到的那一段路線中間，避開地點名稱 */
-function labelsFit(){ const A = app.getBoundingClientRect(), L = $('#loc').getBoundingClientRect(); marks.forEach(m => { const n = m.getElement().querySelector('.nm'); n.style.marginLeft = ''; const r = n.getBoundingClientRect(); if (r.right < A.left+24 || r.left > A.right-24) return; let d = 0; if (r.left < A.left+8) d = A.left+8-r.left; else if (r.right > A.right-8) d = A.right-8-r.right; if (L.width && r.bottom > L.top-4 && r.top < L.bottom+64 && r.right+d > L.left-6) d = L.left-6-r.right; if (Math.abs(d) < 90) n.style.marginLeft = d+'px' }) }
-function chipsPlace(){ if (nav || st.d < 0) return; labelsFit(); const W = app.clientWidth, H = card.hidden ? app.clientHeight-30 : card.offsetTop, box = marks.flatMap(m => { const r = m.getElement().querySelector('.nm').getBoundingClientRect(), d = m.getElement().querySelector('.dot').getBoundingClientRect(), a = app.getBoundingClientRect(); return [r,d].map(q => [q.left-a.left-3,q.top-a.top-3,q.right-a.left+3,q.bottom-a.top+3]) });
+/* 地點名稱自己找空位：先照原本的方向，撞到別的圓點、名稱或按鈕就換邊 */
+function labelsFit(){ const W = app.clientWidth, B = btnBox(), sel = st.s, hit = (a,b) => Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1]));
+  const P = marks.map(m => map.project(m.getLngLat())), dots = P.map((q,i) => { const r = i===sel ? 24 : 15; return [q.x-r,q.y-r,q.x+r,q.y+r] }), done = [];
+  marks.map((m,i) => i).sort((a,b) => (b===sel)-(a===sel) || a-b).forEach(i => { const e = marks[i].getElement(), n = e.querySelector('.nm'), o = part().stops[i], u0 = o.lab[1] < 0 ? 'up' : 'dn', s0 = o.lab[2] || 'c', w = n.offsetWidth, h = n.offsetHeight, q = P[i], g = i===sel ? 29 : 19; if (!w) return; let best = null;
+    for (const u of ['up','dn']) for (const s of ['c','l','r']) { let x = s==='c' ? q.x-w/2 : s==='l' ? q.x-15 : q.x+15-w, d = 0; const y = u==='up' ? q.y-g-h : q.y+g; const on = q.x > 4 && q.x < W-4; if (on && x < 8) d = 8-x; if (on && x+w > W-8) d = W-8-x-w; if (Math.abs(d) > w-24) d = 0; x += d; const R = [x,y,x+w,y+h];
+      let c = (u!==u0)*60+(s!==s0)*30+Math.abs(d); dots.forEach((b,k) => { if (k!==i) c += hit(R,b)*3 }); done.forEach(b => c += hit(R,b)*2); B.forEach(b => c += hit(R,b)*3); if (y < 66) c += 400; if (!best || c < best.c) best = {c,u,s,d,R} }
+    e.classList.remove('up','dn','c','l','r'); e.classList.add(best.u,best.s); n.style.marginLeft = best.d ? best.d+'px' : ''; done.push(best.R) }) }
+const btnBox = () => { const A = app.getBoundingClientRect(); return ['#loc','#yen','#pick','#parts'].map(s => $(s).getBoundingClientRect()).filter(r => r.width).map(r => [r.left-A.left-6,r.top-A.top-6,r.right-A.left+6,r.bottom-A.top+6]) };
+function chipsPlace(){ if (nav || st.d < 0) return; labelsFit(); const W = app.clientWidth, H = card.hidden ? app.clientHeight-30 : card.offsetTop, box = btnBox().concat(marks.flatMap(m => { const r = m.getElement().querySelector('.nm').getBoundingClientRect(), d = m.getElement().querySelector('.dot').getBoundingClientRect(), a = app.getBoundingClientRect(); return [r,d].map(q => [q.left-a.left-3,q.top-a.top-3,q.right-a.left+3,q.bottom-a.top+3]) }));
   chips.forEach(o => { const P = o.c.map(q => map.project(q)), S = []; for (let i=1;i<P.length;i++){ const a = P[i-1], b = P[i], L = Math.hypot(b.x-a.x,b.y-a.y), n = Math.min(60,Math.max(1,Math.ceil(L/14))); for (let k=0;k<n;k++){ const t = (k+.5)/n, x = a.x+(b.x-a.x)*t, y = a.y+(b.y-a.y)*t; if (x > 8 && x < W-8 && y > 72 && y < H-14) S.push([x,y]) } }
     const w = (o.e.offsetWidth||150)/2+3, h = 17; let best = null, bd = 1e9; const mid = S.length/2;
     S.forEach((q,i) => { for (const [dx,dy] of [[0,0],[0,-26],[0,26],[w+8,0],[-w-8,0]]) { const x = Math.min(W-w-6,Math.max(w+6,q[0]+dx)), y = q[1]+dy; if (y < 80 || y > H-20 || box.some(b => x-w < b[2] && x+w > b[0] && y-h < b[3] && y+h > b[1])) continue; const c = Math.abs(i-mid)/S.length*60+Math.abs(dy)*.5+Math.abs(dx)*.25+Math.abs(x-q[0]-dx)*.4; if (c < bd) { bd = c; best = [x,y] } } });
@@ -134,7 +141,7 @@ function chipsPlace(){ if (nav || st.d < 0) return; labelsFit(); const W = app.c
 /* ---------- 定位 ---------- */
 const LOC = {watch:null,head:null};
 function circle(c,r){ const o = []; for (let i=0;i<=48;i++){ const a = i/48*2*Math.PI; o.push([c[0]+Math.cos(a)*r/111320/Math.cos(c[1]*R2),c[1]+Math.sin(a)*r/110950]) } return {type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[o]}} }
-function puck(){ if (!meMk) { const e = document.createElement('div'); e.className = 'me'; e.innerHTML = '<u></u><s></s>'; meMk = new maplibregl.Marker({element:e,rotationAlignment:'map',pitchAlignment:'map'}) } return meMk }
+function puck(){ if (!meMk) { const e = document.createElement('div'); e.className = 'me'; e.innerHTML = '<u></u><s></s>'; meMk = new maplibregl.Marker({element:e,rotationAlignment:'map',pitchAlignment:'map',opacityWhenCovered:'1'}) } return meMk }
 async function compass(){ try { if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) { if (await DeviceOrientationEvent.requestPermission() !== 'granted') return } } catch { return }
   if (LOC.cmp) return; LOC.cmp = 1; const f = e => { const h = e.webkitCompassHeading ?? (e.absolute && e.alpha != null ? 360-e.alpha : null); if (h == null) return; LOC.head = h; if (meMk && me) { meMk.setRotation(h); meMk.getElement().classList.add('hd') } };
   addEventListener('deviceorientationabsolute', f); addEventListener('deviceorientation', f) }
@@ -163,7 +170,7 @@ function plan(c,steps){ const cum = [0]; for (let i=1;i<c.length;i++) cum.push(c
 function snap(R,p){ let bd = 1e9, bs = 0; const kx = Math.cos(p[1]*R2)*111320, ky = 110950; for (let i=1;i<R.c.length;i++){ const ax = (R.c[i-1][0]-p[0])*kx, ay = (R.c[i-1][1]-p[1])*ky, bx = (R.c[i][0]-p[0])*kx, by = (R.c[i][1]-p[1])*ky, dx = bx-ax, dy = by-ay, l2 = dx*dx+dy*dy, t = l2 ? Math.max(0,Math.min(1,-(ax*dx+ay*dy)/l2)) : 0, d = Math.hypot(ax+dx*t,ay+dy*t); if (d < bd-.01) { bd = d; bs = R.cum[i-1]+Math.sqrt(l2)*t } } return {off:bd,s:bs} }
 async function route(a,b){ const j = await (await fetch(`https://routing.openstreetmap.de/routed-foot/route/v1/driving/${a[0].toFixed(6)},${a[1].toFixed(6)};${b[0]},${b[1]}?steps=true&geometries=geojson&overview=full`)).json(); const r = j.routes[0]; return plan(r.geometry.coordinates,r.legs[0].steps.map(s => [s.maneuver.type,s.maneuver.modifier||'',s.distance,s.name||'',...s.maneuver.location])) }
 const mt = d => d >= 1000 ? (d/1000).toFixed(1)+' 公里' : d >= 100 ? Math.round(d/10)*10+' 公尺' : d >= 20 ? Math.round(d/5)*5+' 公尺' : Math.max(1,Math.round(d))+' 公尺';
-function layersNav(on){ for (const i of ['b3d','b3o']) map.setLayoutProperty(i,'visibility',on?'visible':'none'); for (const i of ['bsh','bld']) map.setLayoutProperty(i,'visibility',on?'none':'visible'); if (map.getLayer('sk')) map.setLayoutProperty('sk','visibility',on?'none':'visible'); for (const i of ['r-glow','r-case','r-bus','r-train','r-train2','r-rope','r-walk']) map.setLayoutProperty(i,'visibility',on?'none':'visible') }
+function layersNav(on){ map.setLayoutProperty('t-road','symbol-spacing',on?900:320); for (const i of ['b3d','b3o']) map.setLayoutProperty(i,'visibility',on?'visible':'none'); for (const i of ['bsh','bld']) map.setLayoutProperty(i,'visibility',on?'none':'visible'); if (map.getLayer('sk')) map.setLayoutProperty('sk','visibility',on?'none':'visible'); for (const i of ['r-glow','r-case','r-bus','r-train','r-train2','r-rope','r-walk']) map.setLayoutProperty(i,'visibility',on?'none':'visible') }
 async function startNav(){
   const o = stop(), w = T.walk[o.w]; if (!w) return; await initMap(); map.setTerrain(null); app.classList.add('nav'); card.hidden = true; layersNav(true); chips.forEach(c => c.e.style.visibility = 'hidden'); marks.forEach((m,i) => m.getElement().style.display = i===st.s ? '' : 'none');
   nav = {to:o,R:plan(w.c,w.s),s:0,live:false,sim:false,follow:true,bad:0,said:'',fix(p,acc){ if (nav.busy) return; const q = snap(nav.R,p); const lim = Math.max(35,Math.min(70,acc||0)); if (q.off > lim) { if (++nav.bad >= 3) reroute(p); $('#nmsg').textContent = '好像偏離路線了'; $('#nmsg').hidden = false; return tick(q.s,p) } nav.bad = 0; $('#nmsg').hidden = true; tick(q.s,p) }};
@@ -292,4 +299,7 @@ L.addEventListener('click', async e => { const b = e.target.closest('button'); i
 window.__t = {go:(d,p,s) => go({d,p,s},false),get map(){return map},get nav(){return nav},startNav,plan,snap,tick,T,fix(ll,acc=8){ me = {...(me||{}),ll,acc,spd:1}; onFix() }};
 try { history.replaceState(st,'') } catch {}
 render(); document.fonts?.ready.then(() => st.d < 0 && overview()); setTimeout(initMap, 900);
+/* 手機存著舊版時，自動換成最新版 */
+try { const cur = (document.querySelector('script[src*="app.js"]').src.match(/v=(\d+)/)||[])[1], t = await (await fetch('index.html', {cache:'no-store'})).text(), nw = (t.match(/app\.js\?v=(\d+)/)||[])[1];
+  if (nw && +nw > +cur && !location.search.includes('v='+nw)) location.replace(location.pathname + '?v=' + nw + location.hash) } catch {}
 })();
