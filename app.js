@@ -15,13 +15,13 @@ const ic = n => `<i><svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg></i
 document.querySelectorAll('i[data-i]').forEach(e => e.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${I[e.dataset.i]}</svg>`);
 const LS = { get(k){ try { return localStorage.getItem(k) } catch { return null } }, set(k,v){ try { localStorage.setItem(k,v) } catch {} } };
 
-const T = await (await fetch('data/trip.json?v=4')).json();
+const T = await (await fetch('data/trip.json?v=5')).json();
 let BK = null;
 async function unlock(){
   const k = (location.hash.match(/k=([\w-]{40,})/) || [])[1] || LS.get('stm-k'); if (!k) return;
   try {
     const b = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
-    const e = await (await fetch('data/bookings.enc.json?v=4')).json();
+    const e = await (await fetch('data/bookings.enc.json?v=5')).json();
     const key = await crypto.subtle.importKey('raw', b(k + '='), 'AES-GCM', false, ['decrypt']);
     BK = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:b(e.iv)}, key, b(e.ct))));
     LS.set('stm-k', k);
@@ -48,7 +48,7 @@ function view(){
 function base(v){
   const m = st.d < 0 ? 'tohoku' : part().m, all = m === 'tohoku';
   const place = el => { const w = all ? 587 : 390, h = all ? 882 : 844, dx = all ? -124 : 0;
-    el.style.width = w+'px'; el.style.height = h+'px'; el.style.objectFit = 'cover'; el.style.transform = `translate(${v.tx+dx*v.k}px,${v.ty}px) scale(${v.k})` };
+    el.classList.toggle('soft', !all); el.style.width = w+'px'; el.style.height = h+'px'; el.style.objectFit = 'cover'; el.style.transform = `translate(${v.tx+dx*v.k}px,${v.ty}px) scale(${v.k})` };
   if (m !== curMap) {
     [img,alt] = [alt,img]; img.style.transition = 'opacity .4s'; img.src = `maps/${m}.webp`; place(img);
     const a = img, b = alt; const go = () => { if (curMap !== m) return; a.classList.add('on'); b.classList.remove('on'); requestAnimationFrame(() => a.style.transition = '') };
@@ -63,40 +63,56 @@ function mid(P, ok){
     const q = [P[i][0]+(P[i+1][0]-P[i][0])*r, P[i][1]+(P[i+1][1]-P[i][1])*r]; const s = Math.abs(t-.5); if (ok(q) && s < bd) { bd = s; best = q } }
   return best;
 }
+const hm = t => t >= 60 ? `${Math.floor(t/60)}h${t%60 ? String(t%60).padStart(2,'0') : ''}` : t+' min';
+/* 走路＝圓點、公車和車＝實線、電車＝鐵軌、纜車＝長虛線；底下都墊白邊 */
+function line(P, i, on){
+  const d = path(P), w = on ? 1.35 : 1, c = i==='train' ? '#3E493B' : '#85502F', k = `<path d="${d}" stroke="#F8F9F7" stroke-width="${8.5*w}" opacity=".92"/>`;
+  const g = on ? `<path d="${d}" stroke="#F6C98A" stroke-width="15" opacity=".7" filter="url(#g)"/>` : '';
+  if (i==='walk') return g+k+`<path d="${d}" stroke="${c}" stroke-width="${3.8*w}" stroke-dasharray=".1 ${6.6*w}"/>`;
+  if (i==='train') return g+k+`<path d="${d}" stroke="${c}" stroke-width="${4.8*w}" stroke-linecap="butt"/><path d="${d}" stroke="#fff" stroke-width="${2*w}" stroke-dasharray="6 6" stroke-linecap="butt"/>`;
+  if (i==='ropeway') return g+k+`<path d="${d}" stroke="${c}" stroke-width="${3*w}" stroke-dasharray="11 6"/>`;
+  return g+k+`<path d="${d}" stroke="${c}" stroke-width="${3.6*w}"/>`;
+}
 let tm;
 function draw(v){
-  let svg = '', h = '', m0 = null;
+  let svg = '', h = '';
   if (st.d < 0) {
     const pt = Object.fromEntries(T.ov.map(o => [o[0],[o[2],o[3]]]));
     T.ovr.forEach(([a,b],i) => { const p = v.f(pt[a]), q = v.f(pt[b]); const nx = -(q[1]-p[1])*.045*(i===10?-1:1), ny = (q[0]-p[0])*.045; const d = `M${p}Q${(p[0]+q[0])/2+nx} ${(p[1]+q[1])/2+ny} ${q}`;
-      svg += `<path d="${d}" stroke="#F6C98A" stroke-width="7" opacity=".5" filter="url(#g)"/><path d="${d}" stroke="#3E332B" stroke-width="1.700" stroke-dasharray="7 3.500"/><path d="${d}" stroke="#9A6B4F" stroke-width="1" stroke-dasharray="4 5" transform="translate(2.500 1)"/>` });
+      svg += `<path d="${d}" stroke="#F6C98A" stroke-width="7" opacity=".5" filter="url(#g)"/><path d="${d}" stroke="#3E332B" stroke-width="2.800" stroke-dasharray="8 4"/><path d="${d}" stroke="#9A6B4F" stroke-width="1.200" stroke-dasharray="4 5" transform="translate(3.200 1)"/>` });
     T.ov.forEach(([n,d,x,y,p=0]) => { const q = v.f([x,y]); h += `<button class="pin" data-day="${d}" data-p="${p}" style="left:${q[0]}px;top:${q[1]}px">${n}</button>` });
   } else {
     const stops = part().stops, sel = st.s, lim = sel >= 0 ? card.offsetTop : v.H, vis = (q,m=0) => q[0] > m && q[0] < v.W-m && q[1] > 66+m && q[1] < lim-m;
-    const boxes = sel >= 0 ? [labBox(stops[sel], v.f(stops[sel].at), 1.1)] : stops.map(o => labBox(o, v.f(o.at), 1));
-    (T.roads[part().m]||[]).forEach(([n,x,y,a]) => { const q = v.f([x,y]); if (vis(q,24) && !boxes.some(b => q[0] > b[0]-24 && q[0] < b[2]+24 && q[1] > b[1]-10 && q[1] < b[3]+10)) h += `<span class="road" style="left:${q[0]}px;top:${q[1]}px;transform:translate(-50%,-50%) rotate(${a}deg)">${esc(n)}</span>` });
-    stops.forEach((o,i) => { if (!o.r || i === sel) return; svg += `<path d="${path(o.r.d.map(v.f))}" stroke="#9A6B4F" stroke-width="1.300" stroke-dasharray="4 3.500" opacity="${sel<0?.95:.5}"/>` });
-    if (sel >= 0) {
-      const o = stops[sel], q = v.f(o.at); h += `<div class="halo" style="left:${q[0]}px;top:${q[1]}px"></div>`;
-      if (o.r) { const P = o.r.d.map(v.f); svg += `<path d="${path(P)}" stroke="#F6C98A" stroke-width="9" opacity=".6" filter="url(#g)"/><path d="${path(P)}" stroke="#fff" stroke-width="4.500" opacity=".85"/><path d="${path(P)}" stroke="#9A6B4F" stroke-width="2.400"/>`;
-        const lb = labBox(o,q,1.1), m = mid(P, q2 => vis(q2,34) && !(q2[0] > lb[0]-40 && q2[0] < lb[2]+40 && q2[1] > lb[1]-16 && q2[1] < lb[3]+16) && Math.hypot(q2[0]-q[0],q2[1]-q[1]) > 34);
-        m0 = m; if (m) h += `<span class="tag" style="left:${m[0]}px;top:${m[1]}px">${ic(o.r.i)}${o.r.min} min</span>`; }
-      const lb0 = labBox(o,q,1.1), used = [];
-      (o.nb||[]).forEach(([n,x,y]) => { const p = v.f([x,y]), w = n.length*9+12, hit = b => p[0] < b[2] && p[0]+w > b[0] && p[1]-8 < b[3] && p[1]+8 > b[1];
-        if (vis(p,14) && p[0]+w < v.W-6 && Math.hypot(p[0]-q[0],p[1]-q[1]) > 30 && !hit(lb0) && !used.some(hit) && !(m0 && hit([m0[0]-38,m0[1]-14,m0[0]+38,m0[1]+14]))) { used.push([p[0],p[1]-9,p[0]+w,p[1]+9]); svg += `<circle cx="${p[0]}" cy="${p[1]}" r="1.600" fill="#7C8079"/>`; h += `<span class="nb" style="left:${p[0]+5}px;top:${p[1]-6}px">${esc(n)}</span>` } });
-    }
-    stops.forEach((o,i) => { const q = v.f(o.at), me = i === sel; if (sel >= 0 && !me && (!vis(q,20) || Math.hypot(q[0]-v.f(stops[sel].at)[0], q[1]-v.f(stops[sel].at)[1]) < 40)) return;
-      const f = me ? 1.1 : sel >= 0 ? .55 : 1, [dx,dy,al] = o.lab;
-      if (sel >= 0 && !me) { const b = labBox(o,q,.55), c = v.f(stops[sel].at), L0 = labBox(stops[sel],c,1.1), hit = z => b[0] < z[2] && b[2] > z[0] && b[1] < z[3] && b[3] > z[1]; if (hit(L0) || hit([c[0]-30,c[1]-30,c[0]+30,c[1]+30]) || (m0 && hit([m0[0]-38,m0[1]-13,m0[0]+38,m0[1]+13]))) return }
-      const ax = q[0]+dx*f, ay = q[1]+dy*f;
-      svg += `<path d="M${q[0]} ${q[1]}L${ax} ${ay}" stroke="#fff" stroke-width="2.600" opacity=".8"/><path d="M${q[0]} ${q[1]}L${ax} ${ay}" stroke="#5E625B" stroke-width=".7"/><circle cx="${q[0]}" cy="${q[1]}" r="7" fill="#F6C98A" opacity=".6"/><circle cx="${q[0]}" cy="${q[1]}" r="2.600" fill="#9A6B4F"/>`;
-      h += `<button class="lb ${me?'sel':sel>=0?'dim':''}" data-s="${i}" data-x="${ax}" data-a="${al}" style="${dy<0?`bottom:${v.H-ay-1}px`:`top:${ay+1}px`};left:${ax}px"><span>${esc(o.name)}</span><small>${esc(o.t)}</small></button>` });
+    const hitB = (a,b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+    const used = sel >= 0 ? [labBox(stops[sel], v.f(stops[sel].at), 1.1)] : stops.map(o => labBox(o, v.f(o.at), 1));
+    const marks = sel >= 0 ? [v.f(stops[sel].at)] : stops.map(o => v.f(o.at));
+    const chip = (P,i,t,to) => { const w = 34 + String(hm(t)).length*7.6 + (to ? to.length*12.5+5 : 0), h2 = 13;
+      const m = mid(P, q => vis(q,h2+3) && q[0]-w/2 > 6 && q[0]+w/2 < v.W-6 && !used.some(b => hitB([q[0]-w/2-3,q[1]-h2-3,q[0]+w/2+3,q[1]+h2+3],b)) && !marks.some(k => Math.abs(k[0]-q[0]) < w/2+8 && Math.abs(k[1]-q[1]) < h2+9))
+        || (() => { for (const [dx,dy] of [[0,30],[0,-30],[w/2+16,0],[-w/2-16,0],[w/2,30],[-w/2,30],[w/2,-30],[-w/2,-30],[0,58],[0,-58],[w/2,58],[-w/2,58]]) for (const t0 of [.5,.3,.7,.15,.85]) { const q0 = P[Math.min(P.length-1, Math.round(t0*(P.length-1)))], q = [Math.min(v.W-w/2-8, Math.max(w/2+8, q0[0]+dx)), q0[1]+dy]; if (!vis(q0,-6) || !vis([v.W/2,q[1]],h2+3)) continue; if (!used.some(b => hitB([q[0]-w/2-3,q[1]-h2-3,q[0]+w/2+3,q[1]+h2+3],b)) && !marks.some(k => Math.abs(k[0]-q[0]) < w/2+8 && Math.abs(k[1]-q[1]) < h2+9)) return q } return null })();
+      if (!m) return; used.push([m[0]-w/2,m[1]-h2,m[0]+w/2,m[1]+h2]); h += `<span class="tag ${i==='train'?'rail':''}" style="left:${m[0]}px;top:${m[1]}px">${ic(i)}${to?`<b>${esc(to)}</b>`:''}${hm(t)}</span>` };
+    /* 其他路段 */
+    const seen = new Set(), key = P => [P[0],P[P.length-1]].map(String).sort().join('|');
+    const all = stops.flatMap((o,i) => [...(o.r ? [{...o.r,s:i}] : []), ...(o.tr||[]).map(r => ({...r,s:i}))]);
+    const mine = all.filter(r => r.s === sel), rest = all.filter(r => r.s !== sel), mk = new Set(mine.map(r => key(r.d)));
+    svg += '<g opacity="' + (sel < 0 ? 1 : .6) + '">' + rest.map(r => { const k = key(r.d); if (mk.has(k) || seen.has(k)) return ''; seen.add(k); return line(r.d.map(v.f), r.i, false) }).join('') + '</g>';
+    if (sel >= 0) { const o = stops[sel], q = v.f(o.at); h += `<div class="halo" style="left:${q[0]}px;top:${q[1]}px"></div>`; }
+    mine.forEach(r => svg += line(r.d.map(v.f), r.i, true));
+    (sel >= 0 ? mine : rest.filter(r => r.i !== 'walk')).forEach(r => chip(r.d.map(v.f), r.i, r.min, r.to));
+    (T.roads[part().m]||[]).forEach(([n,x,y,a]) => { const q = v.f([x,y]), l = n.length*6+8, c = Math.abs(Math.cos(a*Math.PI/180))*l+8, e = Math.abs(Math.sin(a*Math.PI/180))*l+8, b = [q[0]-c,q[1]-e,q[0]+c,q[1]+e]; if (vis(q,24) && !used.some(k => hitB(b,k)) && !marks.some(k => hitB(b,[k[0]-9,k[1]-9,k[0]+9,k[1]+9]))) { used.push(b); h += `<span class="road" style="left:${q[0]}px;top:${q[1]}px;transform:translate(-50%,-50%) rotate(${a}deg)">${esc(n)}</span>` } });
+    stops.forEach((o,i) => { const q = v.f(o.at), me = i === sel; if (sel >= 0 && !me && !vis(q,20)) return;
+      const f = me ? 1.1 : sel >= 0 ? .55 : 1, [dx,dy,al] = o.lab, ax = q[0]+dx*f, ay = q[1]+dy*f; let show = true;
+      if (sel >= 0 && !me) { const b = labBox(o,q,.55), c = v.f(stops[sel].at); show = !used.some(k => hitB(b,k)) && !hitB(b,[c[0]-32,c[1]-32,c[0]+32,c[1]+32]) && Math.hypot(q[0]-c[0],q[1]-c[1]) > 40; if (show) used.push(b) }
+      if (show) svg += `<path d="M${q[0]} ${q[1]}L${ax} ${ay}" stroke="#fff" stroke-width="4"/><path d="M${q[0]} ${q[1]}L${ax} ${ay}" stroke="#3E423D" stroke-width="1.200"/>`;
+      svg += `<circle cx="${q[0]}" cy="${q[1]}" r="${me?11:8.5}" fill="#F6C98A" opacity=".85"/><circle cx="${q[0]}" cy="${q[1]}" r="${me?6:5}" fill="#fff"/><circle cx="${q[0]}" cy="${q[1]}" r="${me?4.4:3.6}" fill="#85502F"/>`;
+      if (show) h += `<button class="lb ${me?'sel':sel>=0?'dim':''}" data-s="${i}" data-x="${ax}" data-a="${al}" style="${dy<0?`bottom:${v.H-ay-1}px`:`top:${ay+1}px`};left:${ax}px"><span>${esc(o.sh||o.name)}</span><small>${esc(o.t)}</small></button>` });
+    if (sel >= 0) (stops[sel].nb||[]).forEach(([n,x,y]) => { const p = v.f([x,y]), w = n.length*10.5+14, b = [p[0]-4,p[1]-9,p[0]+w,p[1]+9], q = marks[0];
+      if (vis(p,14) && p[0]+w < v.W-6 && Math.hypot(p[0]-q[0],p[1]-q[1]) > 32 && !used.some(k => hitB(b,k))) { used.push(b); svg += `<circle cx="${p[0]}" cy="${p[1]}" r="2" fill="#5E625B"/>`; h += `<span class="nb" style="left:${p[0]+5}px;top:${p[1]-8}px">${esc(n)}</span>` } });
   }
   over.innerHTML = `<svg class="rt" fill="none" stroke-linecap="round" stroke-linejoin="round"><defs><filter id="g" x="-30%" y="-30%" width="160%" height="160%" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="3"/></filter></defs>${svg}</svg>${h}`;
   over.querySelectorAll('.lb').forEach(b => { const w = b.offsetWidth-12, x = +b.dataset.x, a = b.dataset.a; let l = a==='l' ? x : a==='r' ? x-w : x-w/2; l = Math.min(v.W-w-10, Math.max(10,l)); b.style.left = l+'px'; if (a==='r') b.style.textAlign = 'right' });
   over.querySelectorAll('.pin').forEach(b => { const o = b.offsetLeft + b.offsetWidth - v.W + 8; if (o > 0) b.style.left = (parseFloat(b.style.left)-o)+'px' });
 }
-function labBox(o,q,f){ const [dx,dy,a] = o.lab, w = o.name.length*15, x = q[0]+dx*f, y = q[1]+dy*f; const l = a==='l'?x:a==='r'?x-w:x-w/2; return dy<0 ? [l,y-38,l+w,y] : [l,y,l+w,y+38] }
+function labBox(o,q,f){ const [dx,dy,a] = o.lab, w = [...(o.sh||o.name)].reduce((n,c) => n+(c.charCodeAt(0) < 256 ? 9 : 16.5),0), x = q[0]+dx*f, y = q[1]+dy*f; const l = a==='l'?x:a==='r'?x-w:x-w/2; return dy<0 ? [l-4,y-40,l+w+4,y] : [l-4,y,l+w+4,y+40] }
 
 function rows(n){ return n.map(([k,x]) => `<dt>${esc(k)}</dt><dd>${esc(x)}</dd>`).join('') }
 function bkRows(ids){ return ids.map(i => { const b = BK[i]; return `<div class="t">${esc(b.title === stop().name ? '訂房' : b.title)}</div>` + b.rows.map(([k,x]) => `<dt>${esc(k)}</dt><dd>${esc(x)}</dd>`).join('') }).join('') }
@@ -117,11 +133,11 @@ function render(){
   tm = setTimeout(() => { draw(v); over.classList.remove('off') }, window.__still ? 0 : swap ? 160 : 330);
 }
 function go(n, push = true){ st = {...n}; if (push) { try { history.pushState(st, '') } catch {} } menu(false); render() }
-function step(k){ if (st.d < 0) return; let i = flat.findIndex(f => f.d===st.d && f.p===st.p && f.s===st.s); i = i < 0 ? (k > 0 ? flat.findIndex(f => f.d===st.d && f.p===st.p) : -1) : i+k;
+function step(k){ if (st.d < 0) return; let i = flat.findIndex(f => f.d===st.d && f.p===st.p && f.s===st.s); i = i < 0 ? flat.findIndex(f => f.d===st.d && f.p===st.p) + (k > 0 ? 0 : -1) : i+k;
   if (T.days[st.d].opt && st.s >= 0 && flat[i] && flat[i].d===st.d && flat[i].p!==st.p) i = k > 0 ? flat.findIndex(f => f.d===st.d+1) : flat.findIndex(f => f.d===st.d)-1;
-  if (!flat[i]) return bounce();
-  if (card.hidden) return go(flat[i]); card.style.transform = `translateX(${k>0?60:-60}px)`; card.style.opacity = 0; setTimeout(() => go(flat[i]), 140) }
-function bounce(){ card.style.transform = 'translateX(10px)'; setTimeout(() => card.style.transform = '', 160) }
+  if (!flat[i]) return bounce(k);
+  if (card.hidden) return go(flat[i]); card.style.transition = ''; card.style.transform = `translateX(${-k*110}%)`; card.style.opacity = 0; setTimeout(() => { go(flat[i]); card.style.transition = 'none'; card.style.transform = `translateX(${k*50}%)`; card.style.opacity = 0; card.offsetWidth; card.style.transition = ''; card.style.transform = ''; card.style.opacity = '' }, 170) }
+function bounce(k){ card.style.transition = ''; card.style.transform = `translateX(${-k*14}px)`; setTimeout(() => card.style.transform = '', 160) }
 function menu(o){ $('#days').hidden = !o; $('#pick').setAttribute('aria-expanded', o) }
 
 $('#pick').onclick = () => menu($('#days').hidden);
@@ -135,11 +151,12 @@ over.onclick = e => { if (Date.now()-swiped < 350) return; if (!$('#days').hidde
   if (st.d < 0) return; const r = app.getBoundingClientRect(), v = view(), x = e.clientX-r.left, y = e.clientY-r.top; let b = -1, bd = 34;
   part().stops.forEach((o,i) => { const q = v.f(o.at), d = Math.hypot(q[0]-x,q[1]-y); if (d < bd) { bd = d; b = i } });
   if (b >= 0 && b !== st.s) go({...st,s:b}); else if (st.s >= 0) go({...st,s:-1}) };
-/* 左滑上一站、右滑下一站 */
+/* 跟滑照片一樣：下一站在右邊（往左撥），上一站在左邊（往右撥） */
 let t0 = null;
 app.addEventListener('pointerdown', e => { if (e.target.closest('.legs,.ledger,.days,.top')) return; t0 = {x:e.clientX,y:e.clientY} });
-app.addEventListener('pointerup', e => { if (!t0) return; const dx = e.clientX-t0.x, dy = e.clientY-t0.y; t0 = null; if (st.d >= 0 && Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)*1.4) { swiped = Date.now(); step(dx > 0 ? 1 : -1) } });
-app.addEventListener('pointercancel', () => t0 = null);
+app.addEventListener('pointerup', e => { if (!t0) return; const dx = e.clientX-t0.x, dy = e.clientY-t0.y; t0 = null; if (st.d >= 0 && Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)*1.4) { swiped = Date.now(); step(dx < 0 ? 1 : -1) } else if (!card.hidden) { card.style.transition = ''; card.style.transform = '' } });
+app.addEventListener('pointermove', e => { if (!t0 || card.hidden) return; const dx = e.clientX-t0.x; if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(e.clientY-t0.y)*1.2) return; card.style.transition = 'none'; card.style.transform = `translateX(${dx*.7}px)` });
+app.addEventListener('pointercancel', () => { t0 = null; card.style.transition = ''; card.style.transform = '' });
 addEventListener('keydown', e => { if (!$('#ledger').hidden) { if (e.key==='Escape') ledger(false); return } if (e.key==='ArrowRight') step(1); if (e.key==='ArrowLeft') step(-1); if (e.key==='Escape') { if (!$('#days').hidden) menu(false); else if (st.s >= 0) go({...st,s:-1}); else if (st.d >= 0) go({d:-1,p:0,s:-1}) } });
 addEventListener('popstate', e => { if (!$('#ledger').hidden) { $('#ledger').hidden = true; if (e.state) st = {...e.state}; return } st = e.state ? {...e.state} : {d:-1,p:0,s:-1}; menu(false); render() });
 addEventListener('hashchange', async () => { await unlock(); render() });
