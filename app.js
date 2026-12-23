@@ -15,13 +15,13 @@ const ic = n => `<i><svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg></i
 document.querySelectorAll('i[data-i]').forEach(e => e.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${I[e.dataset.i]}</svg>`);
 const LS = { get(k){ try { return localStorage.getItem(k) } catch { return null } }, set(k,v){ try { localStorage.setItem(k,v) } catch {} } };
 
-const T = await (await fetch('data/trip.json?v=6')).json();
+const T = await (await fetch('data/trip.json?v=7')).json();
 let BK = null;
 async function unlock(){
   const k = (location.hash.match(/k=([\w-]{40,})/) || [])[1] || LS.get('stm-k'); if (!k) return;
   try {
     const b = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
-    const e = await (await fetch('data/bookings.enc.json?v=6')).json();
+    const e = await (await fetch('data/bookings.enc.json?v=7')).json();
     const key = await crypto.subtle.importKey('raw', b(k + '='), 'AES-GCM', false, ['decrypt']);
     BK = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:b(e.iv)}, key, b(e.ct))));
     LS.set('stm-k', k);
@@ -156,7 +156,7 @@ over.onclick = e => { if (Date.now()-swiped < 350) return; if (!$('#days').hidde
 app.addEventListener('touchstart', e => { if (st.d < 0 || e.touches.length !== 1 || e.target.closest('button,a,input,textarea,.ledger,.days,.legs')) return; const x = e.touches[0].clientX; if (e.cancelable && (x < 30 || x > innerWidth-30)) e.preventDefault() }, {passive:false});
 let t0 = null;
 app.addEventListener('pointerdown', e => { if (e.target.closest('.legs,.ledger,.days,.top')) return; t0 = {x:e.clientX,y:e.clientY} });
-app.addEventListener('pointerup', e => { if (!t0) return; const dx = e.clientX-t0.x, dy = e.clientY-t0.y; t0 = null; if (st.d >= 0 && Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)*1.4) { swiped = Date.now(); step(dx > 0 ? 1 : -1) } else if (!card.hidden) { card.style.transition = ''; card.style.transform = '' } });
+app.addEventListener('pointerup', e => { if (!t0) return; const dx = e.clientX-t0.x, dy = e.clientY-t0.y; t0 = null; if (st.d >= 0 && Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)*1.4) { swiped = Date.now(); step(dx > 0 ? 1 : -1) } else if (!card.hidden) { card.style.transition = ''; card.style.transform = '' } });
 app.addEventListener('pointermove', e => { if (!t0 || card.hidden) return; const dx = e.clientX-t0.x; if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(e.clientY-t0.y)*1.2) return; card.style.transition = 'none'; card.style.transform = `translateX(${dx*.7}px)` });
 app.addEventListener('pointercancel', () => { t0 = null; card.style.transition = ''; card.style.transform = '' });
 addEventListener('keydown', e => { if (!$('#ledger').hidden) { if (e.key==='Escape') ledger(false); return } if (e.key==='ArrowRight') step(1); if (e.key==='ArrowLeft') step(-1); if (e.key==='Escape') { if (!$('#days').hidden) menu(false); else if (st.s >= 0) go({...st,s:-1}); else if (st.d >= 0) go({d:-1,p:0,s:-1}) } });
@@ -206,4 +206,7 @@ L.addEventListener('click', async e => { const b = e.target.closest('button'); i
 window.__go = (d,p,s) => go({d,p,s}, false); window.__ledger = () => { L.hidden = false; drawLedger() };
 try { history.replaceState(st,'') } catch {}
 render(); document.fonts?.ready.then(render);
+/* 手機存著舊版時，自動換成最新版 */
+try { const cur = (document.querySelector('script[src*="app.js"]').src.match(/v=(\d+)/)||[])[1], t = await (await fetch('index.html', {cache:'no-store'})).text(), nw = (t.match(/app\.js\?v=(\d+)/)||[])[1];
+  if (nw && +nw > +cur && !location.search.includes('v='+nw)) location.replace(location.pathname + '?v=' + nw + location.hash) } catch {}
 })();
