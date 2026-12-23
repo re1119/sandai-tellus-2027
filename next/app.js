@@ -15,7 +15,7 @@ const ic = n => `<i><svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg></i
 document.querySelectorAll('i[data-i]').forEach(e => e.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${I[e.dataset.i]}</svg>`);
 const LS = { get(k){ try { return localStorage.getItem(k) } catch { return null } }, set(k,v){ try { localStorage.setItem(k,v) } catch {} } };
 
-const T = await (await fetch('data/trip.json?v=103')).json();
+const T = await (await fetch('data/trip.json?v=104')).json();
 let BK = null;
 async function unlock(){
   const k = (location.hash.match(/k=([\w-]{40,})/) || [])[1] || LS.get('stm-k'); if (!k) return;
@@ -61,7 +61,7 @@ function style(){
   L.push({id:'bld',type:'fill',source:om,'source-layer':'building',minzoom:14,paint:{'fill-color':'#FEFEFD','fill-outline-color':'#8A8E85'}});
   L.push({id:'b3d',type:'fill-extrusion',source:om,'source-layer':'building',minzoom:15,layout:{visibility:'none'},paint:{'fill-extrusion-color':['interpolate',['linear'],['coalesce',['get','render_height'],6],4,'#FFFFFF',30,'#F1F2EF'],'fill-extrusion-height':['min',['coalesce',['get','render_height'],6],24],'fill-extrusion-opacity':.93,'fill-extrusion-vertical-gradient':true}});
   L.push({id:'b3o',type:'line',source:om,'source-layer':'building',minzoom:15,layout:{visibility:'none'},paint:{'line-color':'#7E837A','line-width':1.1}});
-  return {version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',light:{anchor:'map',position:[1.4,215,42],color:'#fff',intensity:.42},
+  return {version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',light:{anchor:'map',position:[1.4,215,42],color:'#fff',intensity:.26},
     sources:{om:{type:'vector',url:'https://tiles.openfreemap.org/planet'},dem:{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:13},
       rt:{type:'geojson',data:fc([])},acc:{type:'geojson',data:fc([])},nv:{type:'geojson',data:fc([])}},layers:L};
 }
@@ -117,8 +117,8 @@ async function showDay(fly){
   document.querySelectorAll('.mk.sel').forEach(e => e.style.zIndex = 5);
   const cam = {bearing:p.b||0,pitch:p.ter?50:0,duration:fly&&!fresh?700:0,essential:true};
   map.setTerrain(p.ter ? {source:'dem',exaggeration:1.25} : null);
-  if (sel >= 0) { const o = p.stops[sel], P = pad(), g = sg.find(x => x.s===sel && x.m==='walk'); let z = p.ter ? 13.6 : 16.6; if (g) { const L = T.walk[g.k].m; z = L > 1200 ? 15.3 : L > 600 ? 15.9 : 16.6 } else if (!p.ter) z = 16;
-    map.easeTo({center:o.ll,zoom:z,offset:[0,(P.top-P.bottom)/2+18],...cam}) }
+  if (sel >= 0) { const o = p.stops[sel], P = pad(), g = sg.find(x => x.s===sel && x.m==='walk'); let z = p.ter ? 13.6 : 16.6; if (g && !p.ter) { const L = T.walk[g.k].m; z = L > 1200 ? 15.3 : L > 600 ? 15.9 : 16.6 } else if (!p.ter) z = 16;
+    map.easeTo({center:o.ll,zoom:z,offset:[0,(P.top-P.bottom)/2+18],...cam}); if (p.ter) { const k0 = k+'/'+sel, fixY = n => { if (nav || st.d+'/'+st.p+'/'+st.s !== k0) return; const q = map.project(o.ll), y = app.clientHeight/2+(P.top-P.bottom)/2+18, dx = q.x-app.clientWidth/2, dy = q.y-y; if (Math.hypot(dx,dy) > 14) { map.panBy([dx,dy],{duration:220}); if (n) setTimeout(() => fixY(n-1), 320) } }; setTimeout(() => fixY(3), cam.duration+120) } }
   else { const b = new maplibregl.LngLatBounds(); p.stops.forEach(o => b.extend(o.ll)); sg.filter(g => g.m==='walk'||g.m==='ropeway').forEach(g => g.c.forEach(c => dist(c,p.stops[0].ll) < 9000 && b.extend(c)));
     const c = map.cameraForBounds(b,{padding:pad(),bearing:cam.bearing,maxZoom:16.6}); map.easeTo({...c,...cam,zoom:Math.min(c.zoom,16.6)-(p.ter?.45:sg.some(g => g.r)?.22:0)}); map._z0 = c.zoom }
   zoomCls(); setTimeout(chipsPlace, cam.duration+60);
@@ -172,21 +172,21 @@ async function route(a,b){ const j = await (await fetch(`https://routing.openstr
 const mt = d => d >= 1000 ? (d/1000).toFixed(1)+' 公里' : d >= 100 ? Math.round(d/10)*10+' 公尺' : d >= 20 ? Math.round(d/5)*5+' 公尺' : Math.max(1,Math.round(d))+' 公尺';
 function layersNav(on){ map.setLayoutProperty('t-road','symbol-spacing',on?900:320); for (const i of ['b3d','b3o']) map.setLayoutProperty(i,'visibility',on?'visible':'none'); for (const i of ['bsh','bld']) map.setLayoutProperty(i,'visibility',on?'none':'visible'); if (map.getLayer('sk')) map.setLayoutProperty('sk','visibility',on?'none':'visible'); for (const i of ['r-glow','r-case','r-bus','r-train','r-train2','r-rope','r-walk']) map.setLayoutProperty(i,'visibility',on?'none':'visible') }
 async function startNav(){
-  const o = stop(), w = T.walk[o.w]; if (!w) return; await initMap(); map.setTerrain(null); app.classList.add('nav'); card.hidden = true; layersNav(true); chips.forEach(c => c.e.style.visibility = 'hidden'); marks.forEach((m,i) => m.getElement().style.display = i===st.s ? '' : 'none');
+  const o = stop(), w = T.walk[o.w]; if (!w) return; await initMap(); map.setTerrain(null); app.classList.add('nav'); card.hidden = true; layersNav(true); chips.forEach(c => c.e.style.visibility = 'hidden'); marks.forEach((m,i) => m.getElement().style.display = i===st.s && !o.wt ? '' : 'none');
   nav = {to:o,R:plan(w.c,w.s),s:0,live:false,sim:false,follow:true,bad:0,said:'',fix(p,acc){ if (nav.busy) return; const q = snap(nav.R,p); const lim = Math.max(35,Math.min(70,acc||0)); if (q.off > lim) { if (++nav.bad >= 3) reroute(p); $('#nmsg').textContent = '好像偏離路線了'; $('#nmsg').hidden = false; return tick(q.s,p) } nav.bad = 0; $('#nmsg').hidden = true; tick(q.s,p) }};
-  $('#nav').hidden = false; $('#nto').textContent = o.name; $('#ngo').hidden = false; $('#nsim').hidden = false; $('#nrec').hidden = true; $('#nmsg').hidden = true; try { history.pushState({...st,nav:1},'') } catch {}
+  $('#nav').hidden = false; nav.name = o.wt || o.name; $('#nto').textContent = nav.name; $('#ngo').hidden = false; $('#nsim').hidden = false; $('#nrec').hidden = true; $('#nmsg').hidden = true; try { history.pushState({...st,nav:1},'') } catch {}
   drawNav(); tick(0); }
 function drawNav(){ const R = nav.R, i = R.cum.findIndex(d => d > nav.s), p = R.at(nav.s); const A = [...R.c.slice(0,Math.max(1,i)),p], B = [p,...R.c.slice(Math.max(1,i))]; map.getSource('nv').setData(fc([...(A.length > 1 && nav.s > 1 ? [ln(A,{done:true})] : []),...(B.length > 1 ? [ln(B,{done:false})] : [])])) }
 function tick(s,real){ const R = nav.R; nav.s = s; const n = R.M.find(m => m.d > s+3) || R.M[R.M.length-1], d = n.d-s, left = R.L-s; const end = left < 12;
   $('#narw').innerHTML = `<svg viewBox="0 0 24 24"><path d="${ARW[end?'end':d > 60 && n.k!=='end' ? 's' : n.k]}"/></svg>`;
-  $('#nbig').textContent = end ? `${nav.to.name}到了` : n.k==='end' ? `再走 ${mt(d)}就到` : d < 10 ? `現在${TURN[n.k]}` : `${mt(d)}後${TURN[n.k]}`;
+  $('#nbig').textContent = end ? `${nav.name}到了` : n.k==='end' ? `再走 ${mt(d)}就到` : d < 10 ? `現在${TURN[n.k]}` : `${mt(d)}後${TURN[n.k]}`;
   const i = R.M.indexOf(n), nx = R.M[i+1]; $('#nsub').textContent = end ? '' : n.k==='end' ? '一直往前走' : (n.n ? `進 ${n.n}` : '')+(nx && nx.k!=='end' && nx.d-n.e < 40 ? `${n.n?'，':''}接著馬上${TURN[nx.k]}` : ''); $('#nsub').hidden = !$('#nsub').textContent;
   $('#nleft').textContent = `剩 ${mt(left)}　約 ${Math.max(1,Math.round(left/70))} 分鐘`;
   const say = end ? 'end' : d < 12 ? i+'n' : d < 45 ? i+'s' : ''; if (nav.voice && say && nav.said !== say) { nav.said = say; try { const u = new SpeechSynthesisUtterance($('#nbig').textContent); u.lang = 'zh-TW'; speechSynthesis.speak(u) } catch {} }
   const at = R.at(s), b = brg(R.at(s-2),R.at(Math.min(R.L,s+14))); nav.b = b; puck().setLngLat(real||at).addTo(map); if (nav.sim || LOC.head == null) { meMk.setRotation(b); meMk.getElement().classList.add('hd') } drawNav();
   if (nav.follow) cam(at,b, nav.sim ? 260 : 900); if (end) { nav.arr = true; $('#ngo').hidden = $('#nsim').hidden = true; if (nav.sim) stopSim() } }
 function cam(c,b,ms){ const H = app.clientHeight; map.easeTo({center:c,bearing:b,pitch:67,zoom:18.9,offset:[0,H*.2],duration:ms,easing:t => t,essential:true}) }
-async function reroute(p){ nav.busy = true; nav.bad = 0; $('#nmsg').hidden = false; $('#nmsg').textContent = '重新找路中'; try { nav.R = await route(p,nav.to.ll); $('#nmsg').hidden = true; tick(0,p) } catch { $('#nmsg').textContent = '現在找不到新路線，先照黃線走回去' } nav && (nav.busy = false) }
+async function reroute(p){ nav.busy = true; nav.bad = 0; $('#nmsg').hidden = false; $('#nmsg').textContent = '重新找路中'; try { nav.R = await route(p,nav.R.c[nav.R.c.length-1]); $('#nmsg').hidden = true; tick(0,p) } catch { $('#nmsg').textContent = '現在找不到新路線，先照黃線走回去' } nav && (nav.busy = false) }
 $('#ngo').onclick = async () => { compass(); stopSim(); const b = $('#ngo'); b.disabled = true; b.textContent = '定位中'; try { await watch() } catch (e) { b.disabled = false; b.textContent = '開始導航'; return toast(why(e)) } b.disabled = false; b.textContent = '開始導航'; if (!nav) return;
   const q = snap(nav.R,me.ll), far = dist(me.ll,nav.to.ll); if (q.off > 60) { if (far > 15000) return toast(`你現在離這裡 ${Math.round(far/1000).toLocaleString()} 公里，先按「先看一遍」看路怎麼走`); await reroute(me.ll) }
   nav.live = true; nav.follow = true; $('#ngo').hidden = $('#nsim').hidden = true; try { nav.wl = await navigator.wakeLock?.request('screen') } catch {} nav.fix(me.ll,me.acc) };
@@ -225,7 +225,7 @@ $('#pop').addEventListener('click', e => { if (e.target.id === 'pop' || e.target
 function renderCard(){
   if (st.s < 0 || st.d < 0) { card.hidden = true; return }
   const o = stop(), c = CAT[o.cat], w = T.walk[o.w], nv = 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(o.q);
-  card.innerHTML = `<div class="in" style="--c:${c[1]}"><div class="when"><span class="ct">${c[0]}</span>${day().d}　${esc(o.t)}</div><div class="hd"><h2>${esc(o.name)}</h2><a class="nav" href="${nv}" target="_blank" rel="noopener" aria-label="在 Google 地圖開啟${esc(o.name)}">${ic('pin')}</a></div><p>${esc(o.p)}</p>${o.n.length ? `<dl>${rows(o.n)}</dl>` : ''}${BK && o.bk ? `<dl class="bk">${bkRows(o.bk)}</dl>` : ''}</div>${(o.ri||[]).length ? `<div class="tks n${Math.min(3,o.ri.length)}">${o.ri.map(ticket).join('')}</div>` : ''}${w ? `<button class="walkgo">${ic('walk')}<b>走路帶路</b><span>${mt(w.m)}・約 ${Math.max(1,Math.round(w.m/70))} 分鐘</span></button>` : ''}`;
+  card.innerHTML = `<div class="in" style="--c:${c[1]}"><div class="when"><span class="ct">${c[0]}</span>${day().d}　${esc(o.t)}</div><div class="hd"><h2>${esc(o.name)}</h2><a class="nav" href="${nv}" target="_blank" rel="noopener" aria-label="在 Google 地圖開啟${esc(o.name)}">${ic('pin')}</a></div><p>${esc(o.p)}</p>${o.n.length ? `<dl>${rows(o.n)}</dl>` : ''}${BK && o.bk ? `<dl class="bk">${bkRows(o.bk)}</dl>` : ''}</div>${(o.ri||[]).length ? `<div class="tks n${Math.min(3,o.ri.length)}">${o.ri.map(ticket).join('')}</div>` : ''}${w ? `<button class="walkgo">${ic('walk')}<b>${o.wt ? `走到${esc(o.wt)}` : '走路帶路'}</b><span>${mt(w.m)}・約 ${Math.max(1,Math.round(w.m/70))} 分鐘</span></button>` : ''}`;
   card.hidden = false; card.style.transform = ''; card.style.opacity = ''; const g = card.querySelector('.walkgo'); if (g) g.onclick = startNav; card.querySelectorAll('button.tk').forEach(b => b.onclick = () => { if (!moved) pop(o.ri[+b.dataset.r], b) });
 }
 function chrome(){
