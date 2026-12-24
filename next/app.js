@@ -15,7 +15,7 @@ const ic = n => `<i><svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg></i
 document.querySelectorAll('i[data-i]').forEach(e => e.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${I[e.dataset.i]}</svg>`);
 const LS = { get(k){ try { return localStorage.getItem(k) } catch { return null } }, set(k,v){ try { localStorage.setItem(k,v) } catch {} } };
 
-const T = await (await fetch('data/trip.json?v=109')).json();
+const T = await (await fetch('data/trip.json?v=110')).json();
 let BK = null;
 async function unlock(){
   const k = (location.hash.match(/k=([\w-]{40,})/) || [])[1] || LS.get('stm-k'); if (!k) return;
@@ -217,7 +217,7 @@ const rideOf = (id,k) => { const f = find(id); return T.days[f.d].parts[f.p].sto
 over.onclick = e => { if (!$('#days').hidden) return menu(false); const l = e.target.closest('[data-l]'); if (l) { const [id,k] = T.ovl[+l.dataset.l]; return go({...find(id),f:k}) } const p = e.target.closest('.pin'); if (p) go({d:T.days.findIndex(d => d.id===p.dataset.day),p:+p.dataset.p,s:-1}) };
 
 /* ---------- 卡片 ---------- */
-const hl = t => esc(t).replace(/(はやぶさ ?\d+|こまち ?\d+|あすなろ號)/g,'<b class="tn">$1</b>').replace(/(¥[\d,]+)/g,'<b class="pr">$1</b>').replace(/(\d{1,2}:\d{2})/g,'<b class="tm">$1</b>');
+const hl = t => esc(t).replace(/(はやぶさ ?\d+|こまち ?\d+|あすなろ號)/g,'<b class="tn">$1</b>').replace(/(¥[\d,]+)/g,'<b class="pr">$1</b>').replace(/(\d{1,2}:\d{2})/g,'<b class="tm">$1</b>').replace(/(只收現金|帶現金)/g,'<b class="cash">$1</b>');
 const rows = n => n.map(([k,x]) => `<dt>${esc(k)}</dt><dd>${hl(x)}</dd>`).join('');
 const bkRows = ids => ids.map(i => { const b = BK[i]; return `<div class="t">${esc(b.title === stop().name ? '訂房' : b.title)}</div>` + b.rows.map(([k,x]) => `<dt>${esc(k)}</dt><dd>${esc(x)}</dd>`).join('') }).join('');
 const isT = t => /^\d{1,2}:\d\d$/.test(t), mins = t => { const [h,m] = t.split(':').map(Number); return h*60+m };
