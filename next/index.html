@@ -12,9 +12,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Serif+JP:wght@400;500;600;700&family=Noto+Serif+TC:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=106">
+<link rel="stylesheet" href="style.css?v=107">
 <link rel="preload" as="image" href="maps/tohoku.webp">
-<link rel="preload" as="fetch" href="data/trip.json?v=106" crossorigin>
+<link rel="preload" as="image" href="art/zao.webp">
+<link rel="preload" as="image" href="art/fox.webp">
+<link rel="preload" as="fetch" href="data/trip.json?v=107" crossorigin>
 </head>
 <body>
 <main class="app" id="app">
@@ -37,11 +39,17 @@
   </section>
   <article class="card" id="card" hidden aria-live="polite"></article>
   <div id="pop" hidden></div>
+  <button class="snapb" id="snapb" aria-label="快拍時刻"><img src="art/girls.webp" alt=""><span id="snapn"></span></button>
   <button class="yen" id="yen" aria-label="花費表"><i data-i="yen"></i></button>
   <section class="ledger" id="ledger" hidden aria-label="花費表"></section>
+  <section id="snap" hidden aria-label="快拍時刻"></section>
+  <div id="intro" aria-label="開場動畫"><canvas></canvas><div class="itt" aria-hidden="true"></div><button class="isk">跳過</button></div>
 </main>
 <noscript>這個網站需要開啟 JavaScript。</noscript>
+<script src="intro.js?v=107"></script>
 <script src="lib/maplibre-gl.js"></script>
-<script src="app.js?v=106"></script>
+<script src="film.js?v=107"></script>
+<script src="snap.js?v=107"></script>
+<script src="app.js?v=107"></script>
 </body>
 </html>

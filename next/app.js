@@ -15,7 +15,7 @@ const ic = n => `<i><svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg></i
 document.querySelectorAll('i[data-i]').forEach(e => e.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${I[e.dataset.i]}</svg>`);
 const LS = { get(k){ try { return localStorage.getItem(k) } catch { return null } }, set(k,v){ try { localStorage.setItem(k,v) } catch {} } };
 
-const T = await (await fetch('data/trip.json?v=106')).json();
+const T = await (await fetch('data/trip.json?v=107')).json();
 let BK = null;
 async function unlock(){
   const k = (location.hash.match(/k=([\w-]{40,})/) || [])[1] || LS.get('stm-k'); if (!k) return;
@@ -111,7 +111,7 @@ async function showDay(fly){
   sketch(p); const seen = new Set(), sg = segs();
   const sorted = [...sg].sort((a,b) => (a.s===sel)-(b.s===sel));
   map.getSource('rt').setData(fc(sorted.filter(g => { const a = g.s === sel, id = g.k+a; if (seen.has(id)) return false; seen.add(id); return true }).map(g => ln(g.c,{m:g.m,on:g.s===sel,dim:sel>=0&&g.s!==sel}))));
-  marks.forEach(m => m.remove()); marks = p.stops.map((o,i) => { const e = document.createElement('div'); const up = o.lab[1] < 0; e.className = `mk ${up?'up':'dn'} ${o.lab[2]||'c'} ${i===sel?'sel':''}`; e.style.setProperty('--c', CAT[o.cat][1]); e.innerHTML = `<button aria-label="${esc(o.name)}"><i class="dot">${i+1}</i><span class="nm"><b>${esc(o.sh||o.name)}</b><small>${esc(o.t)}</small></span></button>`; e.firstChild.onclick = ev => { ev.stopPropagation(); if (nav) return; go({...st,s:i}) }; return new maplibregl.Marker({element:e,anchor:'center',opacityWhenCovered:'1'}).setLngLat(o.ll).addTo(map) });
+  marks.forEach(m => m.remove()); marks = p.stops.map((o,i) => { const e = document.createElement('div'); const up = o.lab[1] < 0; e.className = `mk ${up?'up':'dn'} ${o.lab[2]||'c'} ${i===sel?'sel':''}`; e.style.setProperty('--c', CAT[o.cat][1]); const ph = Snap.has(o.id); if (ph) e.classList.add('ph'); if (ph && Snap.last(o.id)) e.classList.add('got'); e.innerHTML = `<button aria-label="${esc(o.name)}"><i class="dot">${ph ? `<img src="${Snap.face(o.id)}" alt=""><u>${i+1}</u>` : i+1}</i><span class="nm"><b>${esc(o.sh||o.name)}</b><small>${esc(o.t)}</small></span></button>`; e.firstChild.onclick = ev => { ev.stopPropagation(); if (nav) return; go({...st,s:i}) }; return new maplibregl.Marker({element:e,anchor:'center',opacityWhenCovered:'1'}).setLngLat(o.ll).addTo(map) });
   chips.forEach(c => c.mk.remove()); const list = sg.filter(g => g.r && (sel < 0 || g.s===sel)); const byk = new Set();
   chips = list.filter(g => { const id = g.k+g.r.dep; if (byk.has(id)) return false; byk.add(id); return true }).map(g => { const e = document.createElement('div'); e.className = 'chip2'; e.style.setProperty('--c', MODE[g.m]); const tt = /^\d/.test(g.r.dep) ? `${g.r.dep}${/^\d/.test(g.r.arr)?'→'+g.r.arr:''}` : g.r.arr; e.innerHTML = `${ic(g.m)}<b>${esc(g.r.no.replace(/（.*?）/,''))}</b><em>${esc(tt.replace(' 起',''))}</em>`; return {e,c:g.c,mk:new maplibregl.Marker({element:e,anchor:'center',opacityWhenCovered:'1'}).setLngLat(g.c[0]).addTo(map)} });
   document.querySelectorAll('.mk.sel').forEach(e => e.style.zIndex = 5);
@@ -126,12 +126,12 @@ async function showDay(fly){
 /* 把班次標籤放在畫面看得到的那一段路線中間，避開地點名稱 */
 /* 地點名稱自己找空位：先照原本的方向，撞到別的圓點、名稱或按鈕就換邊 */
 function labelsFit(){ const W = app.clientWidth, B = btnBox(), sel = st.s, hit = (a,b) => Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1]));
-  const P = marks.map(m => map.project(m.getLngLat())), dots = P.map((q,i) => { const r = i===sel ? 24 : 15; return [q.x-r,q.y-r,q.x+r,q.y+r] }), done = [];
-  marks.map((m,i) => i).sort((a,b) => (b===sel)-(a===sel) || a-b).forEach(i => { const e = marks[i].getElement(), n = e.querySelector('.nm'), o = part().stops[i], u0 = o.lab[1] < 0 ? 'up' : 'dn', s0 = o.lab[2] || 'c', w = n.offsetWidth, h = n.offsetHeight, q = P[i], g = i===sel ? 29 : 19; if (!w) return; let best = null;
+  const P = marks.map(m => map.project(m.getLngLat())), PH = part().stops.map(o => Snap.has(o.id)), dots = P.map((q,i) => { const r = i===sel ? 24 : PH[i] ? 21 : 15; return [q.x-r,q.y-r,q.x+r,q.y+r] }), done = [];
+  marks.map((m,i) => i).sort((a,b) => (b===sel)-(a===sel) || a-b).forEach(i => { const e = marks[i].getElement(), n = e.querySelector('.nm'), o = part().stops[i], u0 = o.lab[1] < 0 ? 'up' : 'dn', s0 = o.lab[2] || 'c', w = n.offsetWidth, h = n.offsetHeight, q = P[i], g = i===sel ? 29 : PH[i] ? 25 : 19; if (!w) return; let best = null;
     for (const u of ['up','dn']) for (const s of ['c','l','r']) { let x = s==='c' ? q.x-w/2 : s==='l' ? q.x-15 : q.x+15-w, d = 0; const y = u==='up' ? q.y-g-h : q.y+g; const on = q.x > 4 && q.x < W-4; if (on && x < 8) d = 8-x; if (on && x+w > W-8) d = W-8-x-w; if (Math.abs(d) > w-24) d = 0; x += d; const R = [x,y,x+w,y+h];
       let c = (u!==u0)*60+(s!==s0)*30+Math.abs(d); dots.forEach((b,k) => { if (k!==i) c += hit(R,b)*3 }); done.forEach(b => c += hit(R,b)*2); B.forEach(b => c += hit(R,b)*3); if (y < 66) c += 400; if (!best || c < best.c) best = {c,u,s,d,R} }
     e.classList.remove('up','dn','c','l','r'); e.classList.add(best.u,best.s); n.style.marginLeft = best.d && best.s!=='r' ? best.d+'px' : ''; n.style.marginRight = best.d && best.s==='r' ? -best.d+'px' : ''; const area = w*h, cov = done.reduce((t,b) => t+hit(best.R,b),0)+(dots.some((b,k) => k!==i && hit(best.R,b) > 170) ? 1e6 : 0); const hid = i!==sel && cov > area*.22; n.style.visibility = hid ? 'hidden' : ''; if (!hid) done.push(best.R) }) }
-const btnBox = () => { const A = app.getBoundingClientRect(); return ['#loc','#yen','#pick','#parts'].map(s => $(s).getBoundingClientRect()).filter(r => r.width).map(r => [r.left-A.left-6,r.top-A.top-6,r.right-A.left+6,r.bottom-A.top+6]) };
+const btnBox = () => { const A = app.getBoundingClientRect(); return ['#loc','#yen','#pick','#parts','#snapb'].map(s => $(s).getBoundingClientRect()).filter(r => r.width).map(r => [r.left-A.left-6,r.top-A.top-6,r.right-A.left+6,r.bottom-A.top+6]) };
 function chipsPlace(){ if (nav || st.d < 0) return; labelsFit(); const W = app.clientWidth, H = card.hidden ? app.clientHeight-30 : card.offsetTop, box = btnBox().concat(marks.flatMap(m => { const r = m.getElement().querySelector('.nm').getBoundingClientRect(), d = m.getElement().querySelector('.dot').getBoundingClientRect(), a = app.getBoundingClientRect(); return [r,d].map(q => [q.left-a.left-3,q.top-a.top-3,q.right-a.left+3,q.bottom-a.top+3]) }));
   chips.forEach(o => { const P = o.c.map(q => map.project(q)), S = []; for (let i=1;i<P.length;i++){ const a = P[i-1], b = P[i], L = Math.hypot(b.x-a.x,b.y-a.y), n = Math.min(60,Math.max(1,Math.ceil(L/14))); for (let k=0;k<n;k++){ const t = (k+.5)/n, x = a.x+(b.x-a.x)*t, y = a.y+(b.y-a.y)*t; if (x > 8 && x < W-8 && y > 72 && y < H-14) S.push([x,y]) } }
     const w = (o.e.offsetWidth||150)/2+3, h = 17; let best = null, bd = 1e9; const mid = S.length/2;
@@ -203,7 +203,7 @@ function overview(){ const W = app.clientWidth, H = app.clientHeight, sc = Math.
   const pt = Object.fromEntries(T.ov.map(o => [o[0],[o[2],o[3]]])); let svg = '';
   T.ovr.forEach(([a,c],i) => { const p = f(pt[a]), q = f(pt[c]), nx = -(q[1]-p[1])*.045*(i===10?-1:1), ny = (q[0]-p[0])*.045, d = `M${p}Q${(p[0]+q[0])/2+nx} ${(p[1]+q[1])/2+ny} ${q}`; svg += `<path d="${d}" stroke="#F6C98A" stroke-width="7" opacity=".5" filter="url(#g)"/><path d="${d}" stroke="#3E332B" stroke-width="2.8" stroke-dasharray="8 4"/>` });
   over.innerHTML = `<svg class="rt" fill="none" stroke-linecap="round"><defs><filter id="g" x="-30%" y="-30%" width="160%" height="160%" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="3"/></filter></defs>${svg}</svg>` + T.ov.map(([n,d,x,y,p=0]) => { const q = f([x,y]); return `<button class="pin" data-day="${d}" data-p="${p}" style="left:${q[0]}px;top:${q[1]}px">${n}</button>` }).join('');
-  over.querySelectorAll('.pin').forEach(b => { const o = b.offsetLeft+b.offsetWidth-W+8; if (o > 0) b.style.left = (parseFloat(b.style.left)-o)+'px' }) }
+  over.querySelectorAll('.pin').forEach(b => { const o = b.offsetLeft+b.offsetWidth-W+8; if (o > 0) b.style.left = (parseFloat(b.style.left)-o)+'px'; const r = b.getBoundingClientRect(); for (const k of ['#snapb','#yen']) { const q = $(k).getBoundingClientRect(); if (q.width && r.left < q.right+4 && r.right > q.left-4 && r.top < q.bottom+4 && r.bottom > q.top-4) k==='#snapb' ? b.style.left = (parseFloat(b.style.left)+q.right+6-r.left)+'px' : b.style.top = (parseFloat(b.style.top)-(r.bottom-q.top+6))+'px' } }) }
 over.onclick = e => { if (!$('#days').hidden) return menu(false); const p = e.target.closest('.pin'); if (p) go({d:T.days.findIndex(d => d.id===p.dataset.day),p:+p.dataset.p,s:-1}) };
 
 /* ---------- 卡片 ---------- */
@@ -225,11 +225,11 @@ $('#pop').addEventListener('click', e => { if (e.target.id === 'pop' || e.target
 function renderCard(){
   if (st.s < 0 || st.d < 0) { card.hidden = true; return }
   const o = stop(), c = CAT[o.cat], w = T.walk[o.w], nv = 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(o.q);
-  card.innerHTML = `<div class="in" style="--c:${c[1]}"><div class="when"><span class="ct">${c[0]}</span>${day().d}　${esc(o.t)}</div><div class="hd"><h2>${esc(o.name)}</h2><a class="nav" href="${nv}" target="_blank" rel="noopener" aria-label="在 Google 地圖開啟${esc(o.name)}">${ic('pin')}</a></div><p>${esc(o.p)}</p>${o.n.length ? `<dl>${rows(o.n)}</dl>` : ''}${BK && o.bk ? `<dl class="bk">${bkRows(o.bk)}</dl>` : ''}</div>${(o.ri||[]).length ? `<div class="tks n${Math.min(3,o.ri.length)}">${o.ri.map(ticket).join('')}</div>` : ''}${w ? `<button class="walkgo">${ic('walk')}<b>${o.wt ? `走到${esc(o.wt)}` : '走路帶路'}</b><span>${mt(w.m)}・約 ${Math.max(1,Math.round(w.m/70))} 分鐘</span></button>` : ''}`;
-  card.hidden = false; card.style.transform = ''; card.style.opacity = ''; const g = card.querySelector('.walkgo'); if (g) g.onclick = startNav; card.querySelectorAll('button.tk').forEach(b => b.onclick = () => { if (!moved) pop(o.ri[+b.dataset.r], b) });
+  card.innerHTML = `<div class="in" style="--c:${c[1]}"><div class="when"><span class="ct">${c[0]}</span>${day().d}　${esc(o.t)}</div><div class="hd"><h2>${esc(o.name)}</h2><a class="nav" href="${nv}" target="_blank" rel="noopener" aria-label="在 Google 地圖開啟${esc(o.name)}">${ic('pin')}</a></div><p>${esc(o.p)}</p>${o.n.length ? `<dl>${rows(o.n)}</dl>` : ''}${BK && o.bk ? `<dl class="bk">${bkRows(o.bk)}</dl>` : ''}</div>${(o.ri||[]).length ? `<div class="tks n${Math.min(3,o.ri.length)}">${o.ri.map(ticket).join('')}</div>` : ''}${w || Snap.has(o.id) ? `<div class="acts">${Snap.has(o.id) ? `<button class="snapgo"><img src="art/girls.webp" alt=""><b>${Snap.last(o.id) ? '再拍一張' : '快拍'}</b></button>` : ''}${w ? `<button class="walkgo">${ic('walk')}<div class="wt"><b>${o.wt ? `走到${esc(o.wt)}` : '走路帶路'}</b><span>${mt(w.m)}・約 ${Math.max(1,Math.round(w.m/70))} 分鐘</span></div></button>` : ''}</div>` : ''}`;
+  card.hidden = false; card.style.transform = ''; card.style.opacity = ''; const g = card.querySelector('.walkgo'); if (g) g.onclick = startNav; const sn = card.querySelector('.snapgo'); if (sn) sn.onclick = () => { if (!moved) Snap.open('cam',o.id) }; card.querySelectorAll('button.tk').forEach(b => b.onclick = () => { if (!moved) pop(o.ri[+b.dataset.r], b) });
 }
 function chrome(){
-  const all = st.d < 0; app.classList.toggle('all',all); $('#title').hidden = !all; $('#yen').hidden = st.s >= 0; $('#pickLabel').textContent = all ? '全部' : day().d; $('#loc').hidden = all;
+  const all = st.d < 0; app.classList.toggle('all',all); $('#title').hidden = !all; $('#yen').hidden = $('#snapb').hidden = st.s >= 0; $('#pickLabel').textContent = all ? '全部' : day().d; $('#loc').hidden = all;
   const ps = all || day().parts.length < 2 ? [] : day().parts; $('#parts').innerHTML = ps.map((p,i) => `<button data-p="${i}" aria-current="${i===st.p}"><span>${esc(p.name)}</span></button>`).join('');
   $('#days').innerHTML = `<h2>行程</h2><button class="all" data-d="-1" aria-current="${all}">全部</button>` + T.days.map((d,i) => `<button data-d="${i}" aria-current="${i===st.d}"><em>${d.d}</em><u>${d.w}</u>${esc(d.name)}</button>`).join('');
 }
@@ -251,52 +251,71 @@ card.addEventListener('pointerdown', e => { t0 = {x:e.clientX,y:e.clientY}; move
 addEventListener('pointermove', e => { if (!t0) return; const dx = e.clientX-t0.x; if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(e.clientY-t0.y)*1.2) return; moved = true; card.style.transition = 'none'; card.style.transform = `translateX(${dx*.7}px)` });
 addEventListener('pointerup', e => { if (!t0) return; const dx = e.clientX-t0.x, dy = e.clientY-t0.y; t0 = null; card.style.transition = ''; if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)*1.4) step(dx < 0 ? 1 : -1); else card.style.transform = '' });
 addEventListener('pointercancel', () => { t0 = null; card.style.transition = ''; card.style.transform = '' });
-addEventListener('keydown', e => { if (e.key==='Escape' && unpop()) return; if (!$('#pop').hidden) return; if (!$('#ledger').hidden) { if (e.key==='Escape') ledger(false); return } if (nav) { if (e.key==='Escape') history.back(); return } if (e.key==='ArrowRight') step(1); if (e.key==='ArrowLeft') step(-1); if (e.key==='Escape') { if (!$('#days').hidden) menu(false); else if (st.s >= 0) go({...st,s:-1}); else if (st.d >= 0) go({d:-1,p:0,s:-1}) } });
-addEventListener('popstate', e => { if (!$('#ledger').hidden) { $('#ledger').hidden = true; return } const n = e.state ? {d:e.state.d,p:e.state.p,s:e.state.s} : {d:-1,p:0,s:-1}; if (nav) { st = n; return endNav() } st = n; menu(false); render() });
+addEventListener('keydown', e => { if (Snap.isOpen) { if (e.key==='Escape') history.back(); return } if (!$('#intro').hidden) return; if (e.key==='Escape' && unpop()) return; if (!$('#pop').hidden) return; if (!$('#ledger').hidden) { if (e.key==='Escape') ledger(false); return } if (nav) { if (e.key==='Escape') history.back(); return } if (e.key==='ArrowRight') step(1); if (e.key==='ArrowLeft') step(-1); if (e.key==='Escape') { if (!$('#days').hidden) menu(false); else if (st.s >= 0) go({...st,s:-1}); else if (st.d >= 0) go({d:-1,p:0,s:-1}) } });
+addEventListener('popstate', e => { if (Snap.pop()) return; if (!$('#ledger').hidden) { const ed = $('#ledger .ed'); if (ed) { ed.remove(); try { history.pushState(st,'') } catch {} return } $('#ledger').hidden = true; return } const n = e.state ? {d:e.state.d,p:e.state.p,s:e.state.s} : {d:-1,p:0,s:-1}; if (nav) { st = n; return endNav() } st = n; menu(false); render() });
 addEventListener('hashchange', async () => { await unlock(); render() });
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { map?.resize(); if (!nav) render(false) }, 150) });
 document.addEventListener('visibilitychange', async () => { if (document.visibilityState==='visible' && nav?.live) try { nav.wl = await navigator.wakeLock?.request('screen') } catch {} });
 
 /* 花費表 */
-const M = T.members, L = $('#ledger'); let E = []; try { E = JSON.parse(LS.get('stm-ledger') || '[]') } catch {}
+const M = T.members, L = $('#ledger'), CATS = [['交通','#1F5F8B'],['住宿','#5B4A9C'],['吃','#C2502A'],['票券','#3B7A4E'],['買東西','#A87400'],['其他','#5E625B']]; let E = []; try { E = JSON.parse(LS.get('stm-ledger') || '[]') } catch {}
+E.forEach(e => { e.cat ??= '其他'; e.note ??= ''; if (!e.s) e.d = 1 });
 const save = () => LS.set('stm-ledger', JSON.stringify(E)), live = () => E.filter(e => !e.x).sort((a,b) => b.date.localeCompare(a.date) || b.u-a.u);
 const CUR = {JPY:'¥',TWD:'NT$'}, money = (n,c) => CUR[c] + Math.round(n).toLocaleString('en-US');
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}` };
-const keep = {cur:'JPY',by:0,date:''};
+const keep = {cur:'JPY',by:0,cat:'吃'};
 function calc(c){ const paid = M.map(() => 0), owe = M.map(() => 0); live().filter(e => e.cur===c).forEach(e => { paid[e.by] += e.amt; e.for.forEach(i => owe[i] += e.amt/e.for.length) });
   const net = paid.map((p,i) => p-owe[i]), n = [...net], out = []; for (let g = 0; g < 9; g++) { const a = n.indexOf(Math.min(...n)), b = n.indexOf(Math.max(...n)), x = Math.min(-n[a], n[b]); if (x < .5) break; out.push([a,b,x]); n[a] += x; n[b] -= x } return {paid,owe,out,sum:paid.reduce((a,b) => a+b,0)} }
-function drawLedger(){
-  const cs = ['JPY','TWD'].filter(c => live().some(e => e.cur===c));
+/* 和共用試算表同步：手機先存，連得上就送出去，再把大家的帳拿回來。兩邊改到同一筆，後改的算 */
+const G = () => BK?._sync || {}, SY = {t:0,err:false,busy:false,same:0};
+async function sync(){ const g = G(); if (!g.u || SY.busy) return; SY.busy = true; const snap = JSON.stringify(E), sent = E.filter(e => e.d).map(({d,s,...e}) => e), stamp = Object.fromEntries(sent.map(e => [e.id,e.u]));
+  try { const ac = new AbortController(), to = setTimeout(() => ac.abort(),20000), r = await (await fetch(g.u,{method:'POST',body:JSON.stringify({k:g.k,rows:sent}),signal:ac.signal})).json(); clearTimeout(to); if (!r.ok || !Array.isArray(r.rows)) throw 0;
+    const ok = r.rows.filter(x => typeof x.id==='string' && typeof x.what==='string' && x.amt > 0 && CUR[x.cur] && M[x.by] && Array.isArray(x.for) && x.for.length && x.for.every(i => M[i]) && /^\d{4}-\d\d-\d\d$/.test(x.date)).map(x => ({id:x.id,what:x.what,cat:CATS.some(c => c[0]===x.cat)?x.cat:'其他',amt:+x.amt,cur:x.cur,by:x.by,for:x.for,date:x.date,note:String(x.note||''),u:+x.u,s:1}));
+    const fresh = E.filter(e => e.d && stamp[e.id] !== e.u), id = new Set(fresh.map(e => e.id)); E = [...ok.filter(e => !id.has(e.id)),...fresh]; save(); SY.t = Date.now(); SY.err = false } catch { SY.err = true }
+  SY.busy = false; const same = snap === JSON.stringify(E); SY.same = same ? SY.same+1 : 0; if (!L.hidden) { if (!same) drawLedger(true); else drawSync() } }
+let poll = 0; const tickSync = () => { clearTimeout(poll); if (L.hidden || document.hidden || !G().u) return; sync().finally(() => { poll = setTimeout(tickSync, SY.same > 18 ? 30000 : 10000) }) };
+const touch = () => { save(); SY.same = 0; if (G().u) sync() };
+function syncText(){ const g = G(), n = E.filter(e => e.d).length, h = new Date(SY.t); if (!g.u) return '還沒連上，先記在這支手機'; if (SY.err) return n ? `現在連不上，${n} 筆先存在這支手機` : '現在連不上，等一下會再試'; if (!SY.t) return '連線中'; return `${h.getHours()}:${String(h.getMinutes()).padStart(2,'0')} 更新過` }
+const drawSync = () => { const e = L.querySelector('.lk small'); if (e) { e.textContent = syncText(); e.parentNode.parentNode.classList.toggle('off', !G().u || SY.err) } };
+const who = f => f.length===M.length ? '三個人' : f.map(i => M[i]).join('、');
+function drawLedger(stay){ const y = L.querySelector('.lb2')?.scrollTop || 0, g = G(), A = live();
+  const cs = ['JPY','TWD'].filter(c => A.some(e => e.cur===c));
   const sums = cs.map(c => { const r = calc(c); return `<div class="sum"><table><tr><th>${c==='JPY'?'日圓':'台幣'}　共 ${money(r.sum,c)}</th><th>先付了</th><th>該出</th></tr>${M.map((m,i) => `<tr><td>${m}</td><td>${money(r.paid[i],c)}</td><td>${money(r.owe[i],c)}</td></tr>`).join('')}</table>${r.out.length ? `<div class="settle">${r.out.map(([a,b,x]) => `${M[a]} 給 ${M[b]} <b>${money(x,c)}</b>`).join('<br>')}</div>` : ''}</div>` }).join('');
-  L.innerHTML = `<header><h2>花費表</h2><button class="x" aria-label="關閉">${ic('x')}</button></header>${sums}
-  <h3>記一筆</h3><form class="add" novalidate>
-  <label class="w">買了什麼<input type="text" name="what" id="f-what" maxlength="40" autocomplete="off"></label>
-  <label>金額<input class="amt" name="amt" id="f-amt" inputmode="decimal" autocomplete="off"></label>
-  <fieldset><legend>幣別</legend><div class="seg">${['JPY','TWD'].map(c => `<label><input type="radio" name="cur" value="${c}" ${keep.cur===c?'checked':''}><span>${c==='JPY'?'日圓':'台幣'}</span></label>`).join('')}</div></fieldset>
-  <fieldset class="w"><legend>誰先付</legend><div class="seg">${M.map((m,i) => `<label><input type="radio" name="by" value="${i}" ${keep.by===i?'checked':''}><span>${m}</span></label>`).join('')}</div></fieldset>
-  <fieldset class="w"><legend>誰要分</legend><div class="seg">${M.map((m,i) => `<label><input type="checkbox" name="for" value="${i}" checked><span>${m}</span></label>`).join('')}</div></fieldset>
-  <label class="w">日期<input type="date" name="date" id="f-date" value="${keep.date||today()}"></label>
-  <div class="err" role="alert"></div><button class="go">記下來</button></form>
-  <h3>明細</h3>${live().length ? `<ul class="items">${live().map(e => `<li><div><b>${esc(e.what)}</b><small>${e.date.slice(5).split('-').map(Number).join('/')}　${M[e.by]}付${e.for.length===M.length?'，三個人分':'，'+e.for.map(i => M[i]).join('、')+(e.for.length>1?'分':'的')}</small></div><em>${money(e.amt,e.cur)}</em><button data-del="${e.id}" aria-label="刪除 ${esc(e.what)}">${ic('x')}</button></li>`).join('')}</ul>` : '<p class="empty">還沒有紀錄。</p>'}
-  <div class="share"><button id="exp">複製帳目</button><button id="imp">貼上別人的帳目</button></div><div id="io"></div>
-  <p class="hint">每支手機各記各的。按「複製帳目」傳到群組，其他人貼上就會合併，重複的不會算兩次。</p>`;
-}
-function ledger(o){ L.hidden = !o; if (o) { drawLedger(); L.scrollTop = 0; try { history.pushState(st,'') } catch {} L.querySelector('.x').focus({preventScroll:true}) } else history.back() }
+  const head = `<svg viewBox="0 0 24 24"><rect x="4" y="3.500" width="16" height="17" rx="2"/><path d="M4 9h16M4 14.500h16M10 9v11.500"/></svg><span><b>共用花費表</b><small>${syncText()}</small></span>`;
+  const f0 = L.querySelector('.ed'); const panel = f0 && stay ? f0 : null;
+  L.innerHTML = `<div class="lb2"><header><h2>花費表</h2><button class="x" data-x aria-label="關閉">${ic('x')}</button></header>
+  ${g.sheet ? `<a class="lk ${!g.u||SY.err?'off':''}" href="${esc(g.sheet)}" target="_blank" rel="noopener">${head}<em>打開</em></a>` : `<div class="lk off">${head}</div>`}
+  ${A.length ? `<div class="tw"><table class="led"><thead><tr><th>日期</th><th>項目</th><th>金額</th><th>誰付</th><th>誰要分</th><th>每人</th></tr></thead><tbody>${A.map(e => `<tr data-id="${esc(e.id)}" tabindex="0" role="button" aria-label="修改 ${esc(e.what)}"><td>${e.date.slice(5).split('-').map(Number).join('/')}</td><td><b>${esc(e.what)}</b><span><i style="--c:${CATS.find(c => c[0]===e.cat)?.[1]||'#5E625B'}">${esc(e.cat)}</i>${e.note ? esc(e.note) : ''}</span></td><td>${money(e.amt,e.cur)}</td><td>${M[e.by]}</td><td>${who(e.for).split('、').join('<br>')}</td><td>${money(e.amt/e.for.length,e.cur)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">還沒有紀錄。按下面的「記一筆」開始。</p>'}
+  ${sums ? `<h3>誰要給誰</h3>${sums}` : ''}</div><button class="big" data-add><b>記一筆</b></button>`;
+  L.querySelector('.lb2').scrollTop = y; if (panel) L.append(panel) }
+function editor(e){ const o = e || {what:'',amt:'',cur:keep.cur,cat:keep.cat,by:keep.by,for:M.map((_,i) => i),date:today(),note:''}, seg = (n,t,l,on) => `<div class="seg">${l.map(([v,s]) => `<label><input type="${t}" name="${n}" value="${v}" ${on(v)?'checked':''}><span>${s}</span></label>`).join('')}</div>`; L.querySelector('.ed')?.remove(); const d = document.createElement('div'); d.className = 'ed'; d.dataset.id = e?.id || '';
+  d.innerHTML = `<form class="add" novalidate><header class="w"><h2>${e?'修改':'記一筆'}</h2>${e?`<button type="button" class="dl" data-del>刪除</button>`:''}<button type="button" class="x" data-close aria-label="關閉">${ic('x')}</button></header>
+  <label class="w">項目<input type="text" name="what" id="f-what" maxlength="40" autocomplete="off" value="${esc(o.what)}"></label>
+  <label>金額<input class="amt" name="amt" id="f-amt" inputmode="decimal" autocomplete="off" value="${o.amt}"></label>
+  <fieldset><legend>幣別</legend>${seg('cur','radio',[['JPY','日圓'],['TWD','台幣']],v => v===o.cur)}</fieldset>
+  <fieldset class="w cs"><legend>類別</legend>${seg('cat','radio',CATS.map(c => [c[0],c[0]]),v => v===o.cat)}</fieldset>
+  <fieldset class="w"><legend>誰付</legend>${seg('by','radio',M.map((m,i) => [i,m]),v => v===o.by)}</fieldset>
+  <fieldset class="w"><legend>誰要分<output id="f-each"></output></legend>${seg('for','checkbox',M.map((m,i) => [i,m]),v => o.for.includes(v))}</fieldset>
+  <label>日期<input type="date" name="date" id="f-date" value="${o.date}"></label>
+  <label>備註<input type="text" name="note" id="f-note" maxlength="80" autocomplete="off" value="${esc(o.note)}"></label>
+  <div class="err" role="alert"></div><button class="go">${e?'改好了':'記下來'}</button></form>`; L.append(d); each(); if (!e) $('#f-what').focus({preventScroll:true}) }
+const num = v => +String(v).normalize('NFKC').replace(/[,，\s¥$]/g,'');
+function each(){ const f = new FormData(L.querySelector('form')), a = num(f.get('amt')), n = f.getAll('for').length; $('#f-each').textContent = a > 0 && n ? `每人 ${money(a/n,f.get('cur'))}` : '' }
+function ledger(o){ L.hidden = !o; if (o) { L.innerHTML = ''; SY.same = 0; drawLedger(); try { history.pushState(st,'') } catch {} L.querySelector('.x').focus({preventScroll:true}); tickSync() } else history.back() }
 $('#yen').onclick = () => ledger(true);
-function toast(t, fn, lbl){ document.querySelector('.toast')?.remove(); const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role','status'); d.textContent = t; if (fn) { const b = document.createElement('button'); b.textContent = lbl; b.style.cssText = 'margin-left:14px;color:#F6C98A;padding:4px'; b.onclick = () => { fn(); d.remove() }; d.append(b) } app.append(d); setTimeout(() => d.remove(), fn ? 6000 : 2200) }
-L.addEventListener('submit', e => { e.preventDefault(); const f = new FormData(e.target), er = L.querySelector('.err'); const what = f.get('what').trim(), amt = +String(f.get('amt')).normalize('NFKC').replace(/[,，\s¥$]/g,''), who = f.getAll('for').map(Number);
-  if (!what) return er.textContent = '寫一下買了什麼。', $('#f-what').focus(); if (!(amt > 0)) return er.textContent = '金額要填數字。', $('#f-amt').focus(); if (!who.length) return er.textContent = '至少選一個人分。';
-  Object.assign(keep,{cur:f.get('cur'),by:+f.get('by'),date:f.get('date')||today()}); E.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),what,amt,cur:keep.cur,by:keep.by,for:who,date:keep.date,u:Date.now()}); save(); drawLedger(); toast('記好了') });
-L.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return;
-  if (b.classList.contains('x')) return ledger(false);
-  if (b.dataset.del) { const r = E.find(q => q.id===b.dataset.del); r.x = 1; r.u = Date.now(); save(); const y = L.scrollTop; drawLedger(); L.scrollTop = y; return toast('刪掉了', () => { delete r.x; r.u = Date.now(); save(); drawLedger() }, '復原') }
-  if (b.id === 'exp') { const t = 'STM1.' + btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(E)))); try { await navigator.clipboard.writeText(t); toast('複製好了，貼到群組就可以') } catch { $('#io').innerHTML = `<div class="paste"><textarea readonly></textarea></div>`; const a = $('#io textarea'); a.value = t; a.select() } }
-  if (b.id === 'imp') { $('#io').innerHTML = `<div class="paste"><textarea aria-label="貼上帳目" placeholder="STM1."></textarea><button id="merge">合併</button></div>`; $('#io textarea').focus() }
-  if (b.id === 'merge') { try { const s = $('#io textarea').value.match(/STM1\.([A-Za-z0-9+/=]+)/)[1]; const a = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s), c => c.charCodeAt(0)))); let n = 0;
-      a.forEach(r => { if (typeof r.id!=='string' || typeof r.what!=='string' || !(r.amt > 0) || !CUR[r.cur] || !M[r.by] || !Array.isArray(r.for) || !r.for.length || !r.for.every(i => M[i]) || !/^\d{4}-\d\d-\d\d$/.test(r.date)) return; const c = {id:r.id,what:r.what.slice(0,40),amt:+r.amt,cur:r.cur,by:r.by,for:r.for,date:r.date,u:+r.u||0,...(r.x?{x:1}:{})}; const i = E.findIndex(q => q.id===c.id); if (i < 0) { E.push(c); n++ } else if (c.u > E[i].u) { E[i] = c; n++ } });
-      save(); drawLedger(); toast(n ? `合併了 ${n} 筆` : '沒有新的紀錄') } catch { toast('讀不懂這段文字，重新複製一次') } }
-});
-window.__t = {go:(d,p,s) => go({d,p,s},false),get map(){return map},get nav(){return nav},startNav,plan,snap,tick,T,fix(ll,acc=8){ me = {...(me||{}),ll,acc,spd:1}; onFix() }};
+function toast(t, fn, lbl){ document.querySelector('.toast')?.remove(); const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role','status'); d.textContent = t; if (fn) { const b = document.createElement('button'); b.textContent = lbl; b.style.cssText = 'margin-left:14px;color:#F6C98A;padding:4px'; b.onclick = () => { fn(); d.remove() }; d.append(b) } app.append(d); setTimeout(() => d.remove(), fn ? 6000 : 2600) }
+L.addEventListener('input', each);
+L.addEventListener('submit', e => { e.preventDefault(); const f = new FormData(e.target), er = L.querySelector('.err'), id = L.querySelector('.ed').dataset.id, what = f.get('what').trim(), amt = num(f.get('amt')), wh = f.getAll('for').map(Number);
+  if (!what) return er.textContent = '寫一下買了什麼。', $('#f-what').focus(); if (!(amt > 0)) return er.textContent = '金額要填數字。', $('#f-amt').focus(); if (!wh.length) return er.textContent = '至少選一個人分。';
+  const v = {what,amt,cur:f.get('cur'),cat:f.get('cat'),by:+f.get('by'),for:wh,date:f.get('date')||today(),note:f.get('note').trim(),u:Date.now(),d:1}; Object.assign(keep,{cur:v.cur,by:v.by,cat:v.cat}); const old = id && E.find(q => q.id===id); if (old) Object.assign(old,v); else E.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),...v}); L.querySelector('.ed').remove(); touch(); drawLedger(); toast(old ? '改好了' : '記好了') });
+L.addEventListener('click', e => { const b = e.target.closest('button'), r = e.target.closest('tr[data-id]'); if (r) { const o = E.find(q => q.id===r.dataset.id); if (o) editor(o); return } if (e.target.classList.contains('ed')) return e.target.remove(); if (!b) return;
+  if ('x' in b.dataset) return ledger(false); if ('add' in b.dataset) return editor(); if ('close' in b.dataset) return L.querySelector('.ed').remove();
+  if ('del' in b.dataset) { const o = E.find(q => q.id===L.querySelector('.ed').dataset.id); L.querySelector('.ed').remove(); if (!o) return; const c = {...o}; o.x = 1; o.d = 1; o.u = Date.now(); touch(); drawLedger(); toast('刪掉了', () => { const i = E.findIndex(q => q.id===c.id); const n = {...c,u:Date.now(),d:1}; delete n.x; if (i < 0) E.push(n); else E[i] = n; touch(); drawLedger() }, '復原') } });
+L.addEventListener('keydown', e => { if (e.key==='Enter' && e.target.matches('tr[data-id]')) e.target.click() });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) tickSync() }); addEventListener('online', () => sync());
+await Snap.init({T,esc,dist,toast,me:() => me,st:() => st,refresh:() => { if (nav) return; renderCard(); curKey = ''; if (st.d >= 0) showDay(false) }});
+if (G().u && E.some(e => e.d)) sync();
+window.__t = {get E(){return E},sync,go:(d,p,s) => go({d,p,s},false),get map(){return map},get nav(){return nav},startNav,plan,snap,tick,T,fix(ll,acc=8){ me = {...(me||{}),ll,acc,spd:1}; onFix() }};
 try { history.replaceState(st,'') } catch {}
 render(); document.fonts?.ready.then(() => st.d < 0 && overview()); setTimeout(initMap, 900);
 /* 手機存著舊版時，自動換成最新版 */
