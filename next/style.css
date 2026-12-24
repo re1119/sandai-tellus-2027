@@ -378,3 +378,22 @@ button.tk:active{filter:brightness(.9)}
 .empty{margin-top:22px}
 .wt{flex:1;min-width:0;display:flex;align-items:center}.wt span{margin-left:auto}
 .snapgo+.walkgo .wt{display:block;text-align:left}
+
+/* 12/24：全部頁可以拖、點交通看路線、當天從飯店出發 */
+.stage{overflow:auto;touch-action:pan-x pan-y;overscroll-behavior:none;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.stage::-webkit-scrollbar{display:none}
+.stage .over{inset:auto;left:0;top:0}
+.app.intro .stage{overflow:hidden}
+.over svg.rt .hit path{pointer-events:stroke;cursor:pointer}
+.lg{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;display:grid;place-items:center;color:#fff}
+.lg::before{content:"";position:absolute;inset:9px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px #fff,0 1px 5px rgba(40,44,40,.3)}
+.lg i{position:relative;width:16px;height:16px}.lg i svg{stroke-width:2}
+.chip2{pointer-events:auto;cursor:pointer}
+.chip2::after{content:"";position:absolute;inset:-8px -4px}
+.tk.on{box-shadow:0 0 0 2px #fff,0 0 0 4.500px var(--c)}
+.sq .see{display:block;width:100%;height:44px;margin:12px 0 9px;border-radius:8px;background:var(--c);color:#fff;font-size:15px;font-weight:600}
+#from{position:absolute;left:14px;top:calc(max(18px,env(safe-area-inset-top) + 8px) + 52px);height:44px;display:flex;align-items:center;gap:8px;padding:0 15px 0 8px;border-radius:22px;background:rgba(250,250,248,.96);box-shadow:0 2px 12px rgba(60,66,58,.24);z-index:3;white-space:nowrap}
+#from[hidden]{display:none}
+#from i{width:27px;height:27px;border-radius:50%;display:grid;place-items:center;background:#5B4A9C;color:#fff;font:600 14px var(--mono)}
+#from b{font-size:15px}#from em{font:600 13px var(--mono);color:#3E423D}
+.app.nav #from{display:none}
