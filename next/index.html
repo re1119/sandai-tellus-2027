@@ -12,11 +12,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Serif+JP:wght@400;500;600;700&family=Noto+Serif+TC:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=110">
+<link rel="stylesheet" href="style.css?v=111">
 <link rel="preload" as="image" href="maps/tohoku.webp">
 <link rel="preload" as="image" href="art/zao.webp">
 <link rel="preload" as="image" href="art/fox.webp">
-<link rel="preload" as="fetch" href="data/trip.json?v=110" crossorigin>
+<link rel="preload" as="fetch" href="data/trip.json?v=111" crossorigin>
 </head>
 <body>
 <main class="app" id="app">
@@ -38,6 +38,7 @@
     <div class="nside"><button id="nsv" aria-label="看 Google 街景"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="2.600"/><path d="M8.500 11h7l-1 5h-1l-.500 3.500h-2l-.500-3.500h-1zM5 16.500c-1.500.6-2.500 1.300-2.500 2.200 0 1.700 4.200 2.800 9.500 2.800s9.500-1.100 9.500-2.800c0-.9-1-1.600-2.500-2.200"/></svg></i><span>街景</span></button><button id="nvoice" aria-pressed="false" aria-label="語音"><i><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11"/></svg></i><span>語音</span></button><button id="nrec" hidden aria-label="回到我的位置"><i><svg viewBox="0 0 24 24"><path d="M20 4 4 11l7 2 2 7z"/></svg></i><span>置中</span></button></div>
     <div class="nbot"><div class="nto"><b id="nto"></b><span id="nleft"></span></div><div class="nbt"><button id="ngo">開始導航</button><button id="nsim">先看一遍</button><button id="nx">結束</button></div></div>
   </section>
+  <section id="choose" hidden aria-label="三選一"></section>
   <article class="card" id="card" hidden aria-live="polite"></article>
   <div id="pop" hidden></div>
   <button class="snapb" id="snapb" aria-label="快拍時刻"><img src="art/girls.webp" alt=""><span id="snapn"></span></button>
@@ -47,10 +48,10 @@
   <div id="intro" aria-label="開場動畫"><canvas></canvas><div class="itt" aria-hidden="true"></div><button class="isk">跳過</button></div>
 </main>
 <noscript>這個網站需要開啟 JavaScript。</noscript>
-<script src="intro.js?v=110"></script>
+<script src="intro.js?v=111"></script>
 <script src="lib/maplibre-gl.js"></script>
-<script src="film.js?v=110"></script>
-<script src="snap.js?v=110"></script>
-<script src="app.js?v=110"></script>
+<script src="film.js?v=111"></script>
+<script src="snap.js?v=111"></script>
+<script src="app.js?v=111"></script>
 </body>
 </html>

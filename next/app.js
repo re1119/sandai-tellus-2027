@@ -10,21 +10,22 @@ const I = {
   bus:'<rect x="4.500" y="4.500" width="15" height="13" rx="2"/><path d="M4.500 11.500h15M7.500 17.500V20M16.500 17.500V20M12 4.500v7"/>',
   ropeway:'<path d="M3 6.500 21 3.500M12 5v4"/><rect x="5.500" y="9" width="13" height="10.500" rx="2.500"/><path d="M5.500 14h13M12 9v5"/>',
   car:'<path d="M4 16.500v-4l2-5a1.500 1.500 0 0 1 1.400-1h9.200a1.500 1.500 0 0 1 1.400 1l2 5v4ZM4.500 12h15M6.500 16.500V19M17.500 16.500V19"/>',
+  man:'<circle cx="12" cy="5" r="2.300"/><path d="M8.700 9.500h6.600l-.900 4.700h-1.100l-.400 4h-1.800l-.400-4H9.600zM6 16.300c-1.600.5-2.700 1.200-2.700 2 0 1.500 3.900 2.700 8.700 2.700s8.700-1.200 8.700-2.700c0-.8-1.100-1.500-2.700-2"/>',
   plane:'<path d="M3 13.500 21 6l-4.500 12.500-4-4.500-4.500 4v-5Z"/>' };
 const ic = n => `<i><svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg></i>`;
 document.querySelectorAll('i[data-i]').forEach(e => e.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${I[e.dataset.i]}</svg>`);
 const LS = { get(k){ try { return localStorage.getItem(k) } catch { return null } }, set(k,v){ try { localStorage.setItem(k,v) } catch {} } };
 
-const T = await (await fetch('data/trip.json?v=110')).json();
+const T = await (await fetch('data/trip.json?v=111')).json();
 let BK = null;
 async function unlock(){
   const k = (location.hash.match(/k=([\w-]{40,})/) || [])[1] || LS.get('stm-k'); if (!k) return;
   try {
     const b = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
-    const e = await (await fetch('../data/bookings.enc.json?v=9')).json();
+    const e = await (await fetch('../data/bookings.enc.json?v=10')).json();
     const key = await crypto.subtle.importKey('raw', b(k + '='), 'AES-GCM', false, ['decrypt']);
     BK = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:b(e.iv)}, key, b(e.ct))));
-    LS.set('stm-k', k);
+    const x = BK.find(b => b._); if (x) { BK._sync = x.sync; BK._seed = x.seed } LS.set('stm-k', k);
   } catch { BK = null }
 }
 await unlock();
@@ -153,7 +154,7 @@ function watch(){ return new Promise((ok,no) => { if (!navigator.geolocation) re
 const why = e => e.code === 1 ? '手機沒有允許定位。到「設定 → 隱私權 → 定位服務 → Safari」打開，再試一次' : e.code === 3 ? '找不到訊號，走到比較空曠的地方再試一次' : '現在抓不到位置，等一下再試';
 function onFix(){ if (!map || !me) return; if (nav && nav.sim) return; puck().setLngLat(me.ll).addTo(map); if (me.hd != null && !isNaN(me.hd) && me.spd > .6 && LOC.head == null) { puck().setRotation(me.hd); meMk.getElement().classList.add('hd') }
   map.getSource('acc')?.setData(fc(me.acc > 12 && !nav ? [circle(me.ll,me.acc)] : [])); if (nav && nav.live) return nav.fix(me.ll,me.acc); if (me.follow) map.easeTo({center:me.ll,duration:600}) }
-$('#loc').onclick = async () => { const b = $('#loc'); if (st.d < 0) go({d:todayIdx(),p:0,s:-1}); b.classList.add('busy'); compass(); try { await watch() } catch (e) { b.classList.remove('busy'); return toast(why(e)) } b.classList.remove('busy'); await initMap(); onFix();
+$('#loc').onclick = async () => { const b = $('#loc'); if (st.d < 0) go({d:todayIdx(),p:0,s:-1,...(T.days[todayIdx()].opt ? {c:1} : {})}); b.classList.add('busy'); compass(); try { await watch() } catch (e) { b.classList.remove('busy'); return toast(why(e)) } b.classList.remove('busy'); await initMap(); onFix();
   const near = Math.min(...part().stops.map(o => dist(o.ll,me.ll))); if (near > 60000) return toast(`你現在離這裡 ${Math.round(near/1000).toLocaleString()} 公里，到了當地就會標出你們的位置`);
   me.follow = true; b.setAttribute('aria-pressed','true'); map.easeTo({center:me.ll,zoom:Math.max(15.5,map.getZoom()),duration:700}) };
 function todayIdx(){ const d = new Date(), k = `${d.getMonth()+1}/${d.getDate()}`, i = T.days.findIndex(x => x.d === k); return i < 0 ? 0 : i }
@@ -206,12 +207,12 @@ let ovW = 0;
 function overview(){ const W = app.clientWidth, H = app.clientHeight, sc = Math.max(W/390, H/882), X0 = 124*sc, f = ([x,y]) => [x*sc+X0,y*sc], S = $('#stage'); const b = $('#base'); if (!b.src) b.src = 'maps/tohoku.webp'; b.style.cssText = `width:${587*sc}px;height:${882*sc}px;opacity:1;object-fit:cover`;
   over.style.width = 587*sc+'px'; over.style.height = 882*sc+'px';
   const pt = Object.fromEntries(T.ov.map(o => [o[0],[o[2],o[3]]])); let svg = '', hit = '', ico = '';
-  T.ovr.forEach(([a,c],i) => { const p = f(pt[a]), q = f(pt[c]), nx = -(q[1]-p[1])*.045*(i===10?-1:1), ny = (q[0]-p[0])*.045, cx = (p[0]+q[0])/2+nx, cy = (p[1]+q[1])/2+ny, d = `M${p}Q${cx} ${cy} ${q}`, [id,k] = T.ovl[i], r = rideOf(id,k), col = MODE[r.i], tr = r.i==='train';
+  T.ovr.forEach(([a,c],i) => { const p = f(pt[a]), q = f(pt[c]), last = T.ovl[i][0]==='tazawako-st2', nx = -(q[1]-p[1])*.045*(last?-1:1), ny = (q[0]-p[0])*.045, cx = (p[0]+q[0])/2+nx, cy = (p[1]+q[1])/2+ny, d = `M${p}Q${cx} ${cy} ${q}`, [id,k] = T.ovl[i], r = rideOf(id,k), col = MODE[r.i], tr = r.i==='train';
     svg += `<path d="${d}" stroke="#fff" stroke-width="8" opacity=".92"/><path d="${d}" stroke="${col}" stroke-width="${tr?5:3.6}"/>${tr ? `<path d="${d}" stroke="#fff" stroke-width="2" stroke-dasharray="6 6" stroke-linecap="butt"/>` : ''}`; hit += `<path data-l="${i}" d="${d}" stroke="#000" stroke-opacity="0" stroke-width="30"/>`;
-    const t = [.5,.5,.5,.5,.5,.5,.5,.5,.5,.5,.62][i], u = 1-t, x = u*u*p[0]+2*u*t*cx+t*t*q[0], y = u*u*p[1]+2*u*t*cy+t*t*q[1]; if (Math.hypot(q[0]-p[0],q[1]-p[1]) > 74*sc) ico += `<button class="lg" data-l="${i}" style="left:${x}px;top:${y}px;--c:${col}" aria-label="${esc(a)}到${esc(c)}，${esc(r.no)}">${ic(r.i)}</button>` });
-  over.innerHTML = `<svg class="rt" fill="none" stroke-linecap="round">${svg}<g class="hit">${hit}</g></svg>${ico}` + T.ov.map(([n,d,x,y,p=0]) => { const q = f([x,y]); return `<button class="pin" data-day="${d}" data-p="${p}" style="left:${q[0]}px;top:${q[1]}px">${n}</button>` }).join('');
+    const t = last ? .62 : T.ovl[i][0]==='aomori-st' ? .3 : .5, u = 1-t, x = u*u*p[0]+2*u*t*cx+t*t*q[0], y = u*u*p[1]+2*u*t*cy+t*t*q[1]; if (Math.hypot(q[0]-p[0],q[1]-p[1]) > 74*sc) ico += `<button class="lg" data-l="${i}" style="left:${x}px;top:${y}px;--c:${col}" aria-label="${esc(a)}到${esc(c)}，${esc(r.no)}">${ic(r.i)}</button>` });
+  over.innerHTML = `<svg class="rt" fill="none" stroke-linecap="round">${svg}<g class="hit">${hit}</g></svg>${ico}` + T.ov.map(([n,d,x,y,p=0,tag]) => { const q = f([x,y]); return `<button class="pin" data-day="${d}" data-p="${p}" style="left:${q[0]}px;top:${q[1]}px">${n}${tag ? `<em>${tag}</em>` : ''}</button>` }).join('');
   over.querySelectorAll('.pin').forEach(b => { const o = b.offsetLeft+b.offsetWidth-(X0+W)+8; if (o > 0) b.style.left = (parseFloat(b.style.left)-o)+'px' });
-  if (ovW !== W) { ovW = W; S.scrollLeft = X0-(W-390*sc)/2; S.scrollTop = 0 } }
+  if (ovW !== W) { ovW = W; S.scrollLeft = X0-(W-390*sc)/2; S.scrollTop = Math.max(0,109*sc-88) } }
 const find = id => { for (let d=0;d<T.days.length;d++) for (let p=0;p<T.days[d].parts.length;p++) { const s = T.days[d].parts[p].stops.findIndex(o => o.id===id); if (s >= 0) return {d,p,s} } };
 const rideOf = (id,k) => { const f = find(id); return T.days[f.d].parts[f.p].stops[f.s].ri[k] };
 over.onclick = e => { if (!$('#days').hidden) return menu(false); const l = e.target.closest('[data-l]'); if (l) { const [id,k] = T.ovl[+l.dataset.l]; return go({...find(id),f:k}) } const p = e.target.closest('.pin'); if (p) go({d:T.days.findIndex(d => d.id===p.dataset.day),p:+p.dataset.p,s:-1}) };
@@ -220,40 +221,47 @@ over.onclick = e => { if (!$('#days').hidden) return menu(false); const l = e.ta
 const hl = t => esc(t).replace(/(はやぶさ ?\d+|こまち ?\d+|あすなろ號)/g,'<b class="tn">$1</b>').replace(/(¥[\d,]+)/g,'<b class="pr">$1</b>').replace(/(\d{1,2}:\d{2})/g,'<b class="tm">$1</b>').replace(/(只收現金|帶現金)/g,'<b class="cash">$1</b>');
 const rows = n => n.map(([k,x]) => `<dt>${esc(k)}</dt><dd>${hl(x)}</dd>`).join('');
 const bkRows = ids => ids.map(i => { const b = BK[i]; return `<div class="t">${esc(b.title === stop().name ? '訂房' : b.title)}</div>` + b.rows.map(([k,x]) => `<dt>${esc(k)}</dt><dd>${esc(x)}</dd>`).join('') }).join('');
+const sv = (p,h) => `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p[0]},${p[1]}${h != null ? '&heading='+h : ''}`;
 const isT = t => /^\d{1,2}:\d\d$/.test(t), mins = t => { const [h,m] = t.split(':').map(Number); return h*60+m };
 const shortNo = r => r.no.replace('台灣虎航 ','').replace(/（.*?）/,'').replace(/^弘南鐵道 大鰐線 /,'').replace(/^津輕鐵道 /,'');
 /* 卡片最下面的方塊：幾點、搭哪一班。點開是前後班次 */
 const ticket = (r,i) => { const T1 = isT(r.dep) ? r.dep : r.dep || r.arr; return `<${r.url ? 'button' : 'div'} class="tk" data-r="${i}" style="--c:${MODE[r.i]}">${ic(r.i)}<span class="a"><b class="${isT(T1)?'':'w'}">${esc(T1)}</b>${r.f ? `<em class="${r.f==='已買票'?'ok':''}">${esc(r.f)}</em>` : /¥/.test(r.yen) ? `<u>${esc(r.yen)}</u>` : ''}</span><span class="n">${esc(shortNo(r))}</span><span class="g">往 ${esc(r.b)}</span></${r.url ? 'button' : 'div'}>` };
-const host = u => /jreast/.test(u) ? 'JR 東日本時刻表' : /jrbus/.test(u) ? 'JR 巴士時刻表' : /yamagatakotsu/.test(u) ? '山交巴士時刻表' : /ugokotsu/.test(u) ? '羽後交通時刻表' : /tsutetsu/.test(u) ? '津輕鐵道時刻表' : /konantetsudo/.test(u) ? '弘南鐵道時刻表' : /kenpokubus/.test(u) ? '岩手縣北巴士時刻表' : '官網';
+const host = u => /maps\/dir/.test(u) ? '用 Google 地圖導航' : /jreast/.test(u) ? 'JR 東日本時刻表' : /jrbus/.test(u) ? 'JR 巴士時刻表' : /yamagatakotsu/.test(u) ? '山交巴士時刻表' : /ugokotsu/.test(u) ? '羽後交通時刻表' : /tsutetsu/.test(u) ? '津輕鐵道時刻表' : /konantetsudo/.test(u) ? '弘南鐵道時刻表' : /kenpokubus/.test(u) ? '岩手縣北巴士時刻表' : '官網';
 let popFrom = null;
 function pop(r, el){ popFrom = el; const P = $('#pop'), dur = (a,b) => `${(mins(b)-mins(a))} 分`; const nm = r.tt?.some(q => q[2]);
   P.style.setProperty('--c',MODE[r.i]);
-  P.innerHTML = `<div class="sq" role="dialog" aria-modal="true" aria-label="${esc(r.no)}"><button class="x" aria-label="關閉">${ic('x')}</button><h3>${ic(r.i)}${esc(shortNo(r))}</h3><div class="ft">${esc(r.a)} → ${esc(r.b)}${r.yen ? `<b class="${/¥/.test(r.yen)?'pr':''}">${esc(r.yen)}</b>` : ''}</div>${r.tt?.length ? `<table><thead><tr><th>出發</th><th>時長</th><th>到達</th>${nm?'<th></th>':''}</tr></thead><tbody>${r.tt.map(q => `<tr class="${q[0]===r.dep?'on':''}"${q[0]===r.dep?' aria-current="true"':''}><td>${q[0]}</td><td>${dur(q[0],q[1])}</td><td>${q[1]}</td>${nm?`<td>${esc(q[2]||'')}</td>`:''}</tr>`).join('')}</tbody></table>` : `<div class="one">${[isT(r.dep)||/^\d/.test(r.dep) ? r.dep : '', r.arr].filter(Boolean).map(esc).join('　')}</div>`}${r.more ? `<p>${hl(r.more)}</p>` : ''}${T.geo[r.g] ? '<button class="see">看這條路線</button>' : ''}<a href="${esc(r.url)}" target="_blank" rel="noopener">${host(r.url)}<i><svg viewBox="0 0 24 24"><path d="M8 16 17 7M9.500 7H17v7.500"/></svg></i></a></div>`;
+  P.innerHTML = `<div class="sq" role="dialog" aria-modal="true" aria-label="${esc(r.no)}"><button class="x" aria-label="關閉">${ic('x')}</button><h3>${ic(r.i)}${esc(shortNo(r))}</h3><div class="ft">${esc(r.a)} → ${esc(r.b)}${r.yen ? `<b class="${/¥/.test(r.yen)?'pr':''}">${esc(r.yen)}</b>` : ''}</div>${r.tt?.length ? `<table><thead><tr><th>出發</th><th>時長</th><th>到達</th>${nm?'<th></th>':''}</tr></thead><tbody>${r.tt.map(q => `<tr class="${q[0]===r.dep?'on':''}"${q[0]===r.dep?' aria-current="true"':''}><td>${q[0]}</td><td>${dur(q[0],q[1])}</td><td>${q[1]}</td>${nm?`<td>${esc(q[2]||'')}</td>`:''}</tr>`).join('')}</tbody></table>` : `<div class="one">${[isT(r.dep)||/^\d/.test(r.dep) ? r.dep : '', r.arr].filter(Boolean).map(esc).join('　')}</div>`}${r.more ? `<p>${hl(r.more)}</p>` : ''}${T.geo[r.g] ? '<button class="see">看這條路線</button>' : ''}${r.sv ? `<a class="sv" href="${sv(r.sv)}" target="_blank" rel="noopener">${ic('man')}上車的地方長這樣</a>` : ''}<a href="${esc(r.url)}" target="_blank" rel="noopener">${host(r.url)}<i><svg viewBox="0 0 24 24"><path d="M8 16 17 7M9.500 7H17v7.500"/></svg></i></a></div>`;
   P.hidden = false; const q = P.firstChild, A = app.getBoundingClientRect(), b = el.getBoundingClientRect(); const top = Math.max(76,Math.min(b.top-A.top-q.offsetHeight-10, app.clientHeight-q.offsetHeight-20)); q.style.top = top+'px'; q.style.transformOrigin = `${b.left+b.width/2-A.left-q.offsetLeft}px 100%`; q.classList.add('in'); const sb = P.querySelector('.see'); if (sb) sb.onclick = () => { const f = stop().ri.indexOf(r); unpop(); go({d:st.d,p:st.p,s:st.s,f}) }; P.querySelector('.x').focus({preventScroll:true}) }
 function unpop(){ const P = $('#pop'); if (P.hidden) return false; P.hidden = true; popFrom?.focus?.({preventScroll:true}); popFrom = null; return true }
 $('#pop').addEventListener('click', e => { if (e.target.id === 'pop' || e.target.closest('.x')) unpop() });
+/* 還沒決定的那天：先看三個方案，選一個才看地圖 */
+const picking = () => st.d >= 0 && day().opt && st.c;
+function choose(){ const C = $('#choose'), on = !!picking(); C.hidden = !on; app.classList.toggle('choosing',on); if (!on) return;
+  C.innerHTML = `<p>${esc(day().d)}　還沒決定去哪</p>${day().parts.map((p,i) => `<button data-c="${i}"><b>${esc(p.ch[0])}</b>${p.ch.slice(1).map(x => `<span class="${/¥/.test(x) ? 'pr' : ''}">${esc(x)}</span>`).join('')}</button>`).join('')}`; C.scrollTop = 0 }
+$('#choose').onclick = e => { const b = e.target.closest('[data-c]'); if (b) go({d:st.d,p:+b.dataset.c,s:-1}) };
 function renderCard(){
   if (st.s < 0 || st.d < 0) { card.hidden = true; return }
   const o = stop(), c = CAT[o.cat], w = T.walk[o.w], nv = 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(o.q);
-  card.innerHTML = `<div class="in" style="--c:${c[1]}"><div class="when"><span class="ct">${c[0]}</span>${day().d}　${esc(o.t)}</div><div class="hd"><h2>${esc(o.name)}</h2><a class="nav" href="${nv}" target="_blank" rel="noopener" aria-label="在 Google 地圖開啟${esc(o.name)}">${ic('pin')}</a></div><p>${esc(o.p)}</p>${o.n.length ? `<dl>${rows(o.n)}</dl>` : ''}${BK && o.bk ? `<dl class="bk">${bkRows(o.bk)}</dl>` : ''}</div>${(o.ri||[]).length ? `<div class="tks n${Math.min(3,o.ri.length)}">${o.ri.map(ticket).join('')}</div>` : ''}${w || Snap.has(o.id) ? `<div class="acts">${Snap.has(o.id) ? `<button class="snapgo"><img src="art/girls.webp" alt=""><b>${Snap.last(o.id) ? '再拍一張' : '快拍'}</b></button>` : ''}${w ? `<button class="walkgo">${ic('walk')}<div class="wt"><b>${o.wt ? `走到${esc(o.wt)}` : '走路帶路'}</b><span>${mt(w.m)}・約 ${Math.max(1,Math.round(w.m/70))} 分鐘</span></div></button>` : ''}</div>` : ''}`;
+  card.innerHTML = `<div class="in" style="--c:${c[1]}"><div class="when"><span class="ct">${c[0]}</span>${day().d}　${esc(o.t)}</div><div class="hd"><h2>${esc(o.name)}</h2><div class="gm">${o.sv ? `<a href="${sv(o.sv)}" target="_blank" rel="noopener" aria-label="看${esc(o.name)}的街景">${ic('man')}<span>街景</span></a>` : ''}<a href="${nv}" target="_blank" rel="noopener" aria-label="在 Google 地圖開啟${esc(o.name)}">${ic('pin')}<span>地圖</span></a></div></div><p>${esc(o.p)}</p>${o.n.length ? `<dl>${rows(o.n)}</dl>` : ''}${BK && o.bk ? `<dl class="bk">${bkRows(o.bk)}</dl>` : ''}</div>${(o.ri||[]).length ? `<div class="tks n${Math.min(3,o.ri.length)}">${o.ri.map(ticket).join('')}</div>` : ''}${w || Snap.has(o.id) ? `<div class="acts">${Snap.has(o.id) ? `<button class="snapgo"><img src="art/girls.webp" alt=""><b>${Snap.last(o.id) ? '再拍一張' : '快拍'}</b></button>` : ''}${w ? `<button class="walkgo">${ic('walk')}<div class="wt"><b>${o.wt ? `走到${esc(o.wt)}` : '走路帶路'}</b><span>${mt(w.m)}・約 ${Math.max(1,Math.round(w.m/70))} 分鐘</span></div></button>` : ''}</div>` : ''}`;
   card.hidden = false; card.style.transform = ''; card.style.opacity = ''; const g = card.querySelector('.walkgo'); if (g) g.onclick = startNav; const sn = card.querySelector('.snapgo'); if (sn) sn.onclick = () => { if (!moved) Snap.open('cam',o.id) }; card.querySelectorAll('.tk').forEach(b => { const i = +b.dataset.r; if (i===st.f) b.classList.add('on'); b.onclick = () => { if (moved) return; if (o.ri[i].url) pop(o.ri[i], b); else if (T.geo[o.ri[i].g]) go({d:st.d,p:st.p,s:st.s,f:i}) } }); const cs = card.querySelector('.tk.on'); if (cs) cs.scrollIntoView({block:'nearest',inline:'center'});
 }
 function chrome(){
-  const all = st.d < 0; app.classList.toggle('all',all); $('#title').hidden = !all; $('#yen').hidden = $('#snapb').hidden = st.s >= 0; $('#pickLabel').textContent = all ? '全部' : day().d; $('#loc').hidden = all; const o0 = !all && st.s < 0 && part().stops[0], G = $('#from'); G.hidden = !(o0 && o0.far); if (!G.hidden) { G.innerHTML = `<i>1</i><b>${esc(o0.name)}</b><em>${esc(o0.t)} 出發</em>`; G.onclick = () => go({d:st.d,p:st.p,s:0}) }
-  const ps = all || day().parts.length < 2 ? [] : day().parts; $('#parts').innerHTML = ps.map((p,i) => `<button data-p="${i}" aria-current="${i===st.p}"><span>${esc(p.name)}</span></button>`).join('');
+  const all = st.d < 0; app.classList.toggle('all',all); $('#title').hidden = !all; $('#yen').hidden = $('#snapb').hidden = st.s >= 0; $('#pickLabel').textContent = all ? '全部' : day().d; $('#loc').hidden = all; const o0 = !all && st.s < 0 && part().stops[0], G = $('#from'); G.hidden = !(o0 && o0.far) || !!st.c; if (!G.hidden) { G.innerHTML = `<i>1</i><b>${esc(o0.name)}</b><em>${esc(o0.t)} 出發</em>`; G.onclick = () => go({d:st.d,p:st.p,s:0}) }
+  const ps = all || day().parts.length < 2 || day().opt ? [] : day().parts; $('#parts').innerHTML = !all && day().opt && !st.c ? `<button data-back><span>‹ 換一個</span></button><b>${esc(part().name)}</b>` : ps.map((p,i) => `<button data-p="${i}" aria-current="${i===st.p}"><span>${esc(p.name)}</span></button>`).join('');
   $('#days').innerHTML = `<h2>行程</h2><button class="all" data-d="-1" aria-current="${all}">全部</button>` + T.days.map((d,i) => `<button data-d="${i}" aria-current="${i===st.d}"><em>${d.d}</em><u>${d.w}</u>${esc(d.name)}</button>`).join('');
 }
-function render(fly = true){ if (nav) return; $('#pop').hidden = true; renderCard(); chrome(); $('#stage').hidden = st.d >= 0; if (st.d < 0) overview(); else showDay(fly).catch(e => { console.error(e); toast('地圖載不出來，檢查一下網路') }); $('#loc').style.bottom = card.hidden ? '' : (app.clientHeight-card.offsetTop+12)+'px' }
+function render(fly = true){ if (nav) return; $('#pop').hidden = true; renderCard(); chrome(); choose(); $('#stage').hidden = st.d >= 0; if (st.d < 0) overview(); else showDay(fly).catch(e => { console.error(e); toast('地圖載不出來，檢查一下網路') }); $('#loc').style.bottom = card.hidden ? '' : (app.clientHeight-card.offsetTop+12)+'px' }
 function go(n, push = true){ const was = st.s >= 0; st = {...n}; if (push) { try { was && st.s >= 0 ? history.replaceState(st,'') : history.pushState(st,'') } catch {} } menu(false); render() }
 function step(k){ if (st.d < 0) return; let i = flat.findIndex(f => f.d===st.d && f.p===st.p && f.s===st.s); i = i < 0 ? flat.findIndex(f => f.d===st.d && f.p===st.p) + (k > 0 ? 0 : -1) : i+k;
-  if (T.days[st.d].opt && st.s >= 0 && flat[i] && flat[i].d===st.d && flat[i].p!==st.p) i = k > 0 ? flat.findIndex(f => f.d===st.d+1) : flat.findIndex(f => f.d===st.d)-1;
+  if (T.days[st.d].opt && flat[i] && flat[i].d===st.d && flat[i].p!==st.p) { if (k < 0) return go({d:st.d,p:0,s:-1,c:1}); i = flat.findIndex(f => f.d===st.d+1) } else if (T.days[st.d].opt && k < 0 && flat[i] && flat[i].d!==st.d) return go({d:st.d,p:0,s:-1,c:1});
+  if (flat[i] && flat[i].d!==st.d && T.days[flat[i].d].opt) return go({d:flat[i].d,p:0,s:-1,c:1});
   if (!flat[i]) return bounce(k);
   if (card.hidden) return go(flat[i]); card.style.transition = ''; card.style.transform = `translateX(${-k*110}%)`; card.style.opacity = 0; setTimeout(() => { go(flat[i]); card.style.transition = 'none'; card.style.transform = `translateX(${k*50}%)`; card.style.opacity = 0; card.offsetWidth; card.style.transition = ''; card.style.transform = ''; card.style.opacity = '' }, 170) }
 function bounce(k){ card.style.transition = ''; card.style.transform = `translateX(${-k*14}px)`; setTimeout(() => card.style.transform = '', 160) }
 function menu(o){ $('#days').hidden = !o; $('#pick').setAttribute('aria-expanded', o) }
 $('#pick').onclick = () => menu($('#days').hidden);
-$('#days').onclick = e => { const b = e.target.closest('[data-d]'); if (b) go({d:+b.dataset.d,p:0,s:-1}) };
-$('#parts').onclick = e => { const b = e.target.closest('[data-p]'); if (b) go({d:st.d,p:+b.dataset.p,s:-1}) };
+$('#days').onclick = e => { const b = e.target.closest('[data-d]'); if (b) { const d = +b.dataset.d; go(d >= 0 && T.days[d].opt ? {d,p:0,s:-1,c:1} : {d,p:0,s:-1}) } };
+$('#parts').onclick = e => { if (e.target.closest('[data-back]')) return go({d:st.d,p:0,s:-1,c:1}); const b = e.target.closest('[data-p]'); if (b) go({d:st.d,p:+b.dataset.p,s:-1}) };
 /* 卡片：手指往左撥＝下一站，往右撥＝上一站（子芸錄影確認，不要再改）。地圖上的手勢留給拖動 */
 let t0 = null, moved = false;
 card.addEventListener('touchstart', e => { const x = e.touches[0].clientX; if (e.cancelable && !e.target.closest('button,a') && (x < 30 || x > innerWidth-30)) e.preventDefault() }, {passive:false});
@@ -267,65 +275,78 @@ addEventListener('hashchange', async () => { await unlock(); render() });
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { map?.resize(); if (!nav) render(false) }, 150) });
 document.addEventListener('visibilitychange', async () => { if (document.visibilityState==='visible' && nav?.live) try { nav.wl = await navigator.wakeLock?.request('screen') } catch {} });
 
-/* 花費表 */
-const M = T.members, L = $('#ledger'), CATS = [['交通','#1F5F8B'],['住宿','#5B4A9C'],['吃','#C2502A'],['票券','#3B7A4E'],['買東西','#A87400'],['其他','#5E625B']]; let E = []; try { E = JSON.parse(LS.get('stm-ledger') || '[]') } catch {}
-E.forEach(e => { e.cat ??= '其他'; e.note ??= ''; if (!e.s) e.d = 1 });
-const save = () => LS.set('stm-ledger', JSON.stringify(E)), live = () => E.filter(e => !e.x).sort((a,b) => b.date.localeCompare(a.date) || b.u-a.u);
-const CUR = {JPY:'¥',TWD:'NT$'}, money = (n,c) => CUR[c] + Math.round(n).toLocaleString('en-US');
+/* 花費表：全部換算成台幣，日圓放後面 */
+const M = T.members, L = $('#ledger'), TR = '轉帳', PAYS = ['信用卡','現金'], CATS = [['交通','#1F5F8B'],['住宿','#5B4A9C'],['吃','#C2502A'],['門票','#3B7A4E'],['伴手禮','#A87400'],['機票','#2A6E7C'],['藥妝','#A03E74']], OLD = {'票券':'門票','買東西':'伴手禮'};
+const J = (k,d) => { try { return JSON.parse(LS.get(k)) ?? d } catch { return d } }; let E = J('stm-ledger',[]), RT = J('stm-rate',{v:.205,u:0}), MY = J('stm-cats',[]);
+E.forEach(e => { e.cat = OLD[e.cat] || e.cat || '吃'; e.note ??= ''; e.pay ??= ''; if (e.est) { e.st = 'est'; delete e.est } if (!e.s) e.d = 1 });
+/* 出發前已經付的、收到的轉帳：從加密資料帶進來，每一版只帶一次，之後照大家改的為準 */
+(() => { const S = BK?._seed; if (!S || J('stm-seed',0) >= S.v) return; S.rows.forEach(r => { const o = E.find(e => e.id===r.id), n = {note:'',pay:'',...r,d:1}; if (!o) E.push(n); else if (!o.x && o.u < r.u) Object.assign(o,n) }); LS.set('stm-seed',S.v); LS.set('stm-ledger',JSON.stringify(E)) })();
+const cats = () => [...CATS.map(c => c[0]), ...new Set([...MY,...E.filter(e => !e.x).map(e => e.cat)].filter(c => c !== TR && c !== '其他' && !CATS.some(q => q[0]===c)))], catc = n => CATS.find(c => c[0]===n)?.[1] || '#5E625B';
+const save = () => LS.set('stm-ledger', JSON.stringify(E)), pre = e => e.id.startsWith('p-'), live = () => E.filter(e => !e.x).sort((a,b) => pre(a)-pre(b) || (pre(a) ? a.id.localeCompare(b.id) : b.date.localeCompare(a.date) || b.u-a.u));
+const nt = n => 'NT$'+Math.round(n).toLocaleString('en-US'), yen = n => '¥'+Math.round(n).toLocaleString('en-US'), n0 = n => Math.round(n).toLocaleString('en-US').replace('-','−'), tw = e => e.cur==='TWD' ? e.amt : e.twd > 0 ? e.twd : Math.round(e.amt*RT.v);
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}` };
-const keep = {cur:'JPY',by:0,cat:'吃'};
-function calc(c){ const paid = M.map(() => 0), owe = M.map(() => 0); live().filter(e => e.cur===c).forEach(e => { paid[e.by] += e.amt; e.for.forEach(i => owe[i] += e.amt/e.for.length) });
-  const net = paid.map((p,i) => p-owe[i]), n = [...net], out = []; for (let g = 0; g < 9; g++) { const a = n.indexOf(Math.min(...n)), b = n.indexOf(Math.max(...n)), x = Math.min(-n[a], n[b]); if (x < .5) break; out.push([a,b,x]); n[a] += x; n[b] -= x } return {paid,owe,out,sum:paid.reduce((a,b) => a+b,0)} }
+const keep = {cur:'JPY',by:0,cat:'吃',pay:'信用卡'};
+function setRate(v){ if (!(v > .01 && v < 1) || v === RT.v) return false; RT = {v,u:Date.now(),d:1}; LS.set('stm-rate',JSON.stringify(RT)); SY.same = 0; if (G().u) sync(); return true }
+function calc(){ const z = () => M.map(() => 0), paid = z(), owe = z(), tr = z(); let sum = 0; live().forEach(e => { const a = tw(e); if (e.cat===TR) { tr[e.by] += a; e.for.forEach(i => tr[i] -= a/e.for.length); return } sum += a; if (e.st==='done') { e.for.forEach(i => { paid[i] += a/e.for.length; owe[i] += a/e.for.length }); return } paid[e.by] += a; e.for.forEach(i => owe[i] += a/e.for.length) });
+  const net = paid.map((p,i) => p+tr[i]-owe[i]), n = [...net], out = []; for (let g = 0; g < 9; g++) { const a = n.indexOf(Math.min(...n)), b = n.indexOf(Math.max(...n)), x = Math.min(-n[a], n[b]); if (x < 1.5) break; out.push([a,b,x]); n[a] += x; n[b] -= x } return {paid,owe,tr,net,out,sum} }
 /* 和共用試算表同步：手機先存，連得上就送出去，再把大家的帳拿回來。兩邊改到同一筆，後改的算 */
 const G = () => BK?._sync || {}, SY = {t:0,err:false,busy:false,same:0};
-async function sync(){ const g = G(); if (!g.u || SY.busy) return; SY.busy = true; const snap = JSON.stringify(E), sent = E.filter(e => e.d).map(({d,s,...e}) => e), stamp = Object.fromEntries(sent.map(e => [e.id,e.u]));
-  try { const ac = new AbortController(), to = setTimeout(() => ac.abort(),20000), r = await (await fetch(g.u,{method:'POST',body:JSON.stringify({k:g.k,rows:sent}),signal:ac.signal})).json(); clearTimeout(to); if (!r.ok || !Array.isArray(r.rows)) throw 0;
-    const ok = r.rows.filter(x => typeof x.id==='string' && typeof x.what==='string' && x.amt > 0 && CUR[x.cur] && M[x.by] && Array.isArray(x.for) && x.for.length && x.for.every(i => M[i]) && /^\d{4}-\d\d-\d\d$/.test(x.date)).map(x => ({id:x.id,what:x.what,cat:CATS.some(c => c[0]===x.cat)?x.cat:'其他',amt:+x.amt,cur:x.cur,by:x.by,for:x.for,date:x.date,note:String(x.note||''),u:+x.u,s:1}));
-    const fresh = E.filter(e => e.d && stamp[e.id] !== e.u), id = new Set(fresh.map(e => e.id)); E = [...ok.filter(e => !id.has(e.id)),...fresh]; save(); SY.t = Date.now(); SY.err = false } catch { SY.err = true }
-  SY.busy = false; const same = snap === JSON.stringify(E); SY.same = same ? SY.same+1 : 0; if (!L.hidden) { if (!same) drawLedger(true); else drawSync() } }
+async function sync(){ const g = G(); if (!g.u || SY.busy) return; SY.busy = true; const snap = JSON.stringify([E,RT.v]), sent = E.filter(e => e.d).map(({d,s,...e}) => e), stamp = Object.fromEntries(sent.map(e => [e.id,e.u]));
+  try { const ac = new AbortController(), to = setTimeout(() => ac.abort(),20000), r = await (await fetch(g.u,{method:'POST',body:JSON.stringify({k:g.k,rows:sent,rate:{v:RT.v,u:RT.u}}),signal:ac.signal})).json(); clearTimeout(to); if (!r.ok || !Array.isArray(r.rows)) throw 0;
+    const ok = r.rows.filter(x => typeof x.id==='string' && typeof x.what==='string' && x.amt > 0 && ['JPY','TWD'].includes(x.cur) && M[x.by] && Array.isArray(x.for) && x.for.length && x.for.every(i => M[i]) && /^\d{4}-\d\d-\d\d$/.test(x.date)).map(x => ({id:x.id,what:x.what,cat:String(x.cat||'吃'),pay:PAYS.includes(x.pay)?x.pay:'',amt:+x.amt,cur:x.cur,twd:x.twd > 0 ? +x.twd : undefined,st:['est','done'].includes(x.st) ? x.st : undefined,by:x.by,for:x.for,date:x.date,note:String(x.note||''),u:+x.u,s:1}));
+    const fresh = E.filter(e => e.d && stamp[e.id] !== e.u), id = new Set(fresh.map(e => e.id)); E = [...ok.filter(e => !id.has(e.id)),...fresh]; if (r.rate && r.rate.v > 0 && r.rate.u > RT.u) { RT = {v:+r.rate.v,u:+r.rate.u}; LS.set('stm-rate',JSON.stringify(RT)) } save(); SY.t = Date.now(); SY.err = false } catch { SY.err = true }
+  SY.busy = false; const same = snap === JSON.stringify([E,RT.v]); SY.same = same ? SY.same+1 : 0; if (!L.hidden) { if (!same) drawLedger(true); else drawSync() } }
 let poll = 0; const tickSync = () => { clearTimeout(poll); if (L.hidden || document.hidden || !G().u) return; sync().finally(() => { poll = setTimeout(tickSync, SY.same > 18 ? 30000 : 10000) }) };
 const touch = () => { save(); SY.same = 0; if (G().u) sync() };
-function syncText(){ const g = G(), n = E.filter(e => e.d).length, h = new Date(SY.t); if (!g.u) return '還沒連上，先記在這支手機'; if (SY.err) return n ? `現在連不上，${n} 筆先存在這支手機` : '現在連不上，等一下會再試'; if (!SY.t) return '連線中'; return `${h.getHours()}:${String(h.getMinutes()).padStart(2,'0')} 更新過` }
-const drawSync = () => { const e = L.querySelector('.lk small'); if (e) { e.textContent = syncText(); e.parentNode.parentNode.classList.toggle('off', !G().u || SY.err) } };
+function syncText(){ const n = E.filter(e => e.d).length, h = new Date(SY.t); if (SY.err) return n ? `現在連不上，${n} 筆先存在這支手機` : '現在連不上，等一下會再試'; if (!SY.t) return '連線中'; return `${h.getHours()}:${String(h.getMinutes()).padStart(2,'0')} 更新過` }
+const drawSync = () => { const e = L.querySelector('.lk small'); if (e) { e.textContent = syncText(); e.parentNode.parentNode.classList.toggle('off', SY.err) } };
 const who = f => f.length===M.length ? '三個人' : f.map(i => M[i]).join('、');
-function drawLedger(stay){ const y = L.querySelector('.lb2')?.scrollTop || 0, g = G(), A = live();
-  const cs = ['JPY','TWD'].filter(c => A.some(e => e.cur===c));
-  const sums = cs.map(c => { const r = calc(c); return `<div class="sum"><table><tr><th>${c==='JPY'?'日圓':'台幣'}　共 ${money(r.sum,c)}</th><th>先付了</th><th>該出</th></tr>${M.map((m,i) => `<tr><td>${m}</td><td>${money(r.paid[i],c)}</td><td>${money(r.owe[i],c)}</td></tr>`).join('')}</table>${r.out.length ? `<div class="settle">${r.out.map(([a,b,x]) => `${M[a]} 給 ${M[b]} <b>${money(x,c)}</b>`).join('<br>')}</div>` : ''}</div>` }).join('');
+const rateBox = id => `<label class="rate">1 日圓＝<input id="${id}" name="rate" inputmode="decimal" autocomplete="off" value="${RT.v}" aria-label="1 日圓等於多少台幣">台幣</label>`;
+function drawLedger(stay){ const y = L.querySelector('.lb2')?.scrollTop || 0, g = G(), A = live(), r = calc();
+  const row = e => { const t = e.cat===TR, a = tw(e); return `<tr data-id="${esc(e.id)}" tabindex="0" role="button" aria-label="修改 ${esc(e.what)}">${pre(e) ? '<td class="wd" colspan="2">' : `<td>${e.date.slice(5).split('-').map(Number).join('/')}</td><td>`}<b>${esc(e.what)}</b><span><i style="--c:${catc(e.cat)}">${esc(e.cat)}</i>${e.st==='est' ? '<i class="es">估計、多退少補</i>' : e.st==='done' ? '<u>已結清</u>' : ''}${e.pay ? `<u>${e.pay}</u>` : ''}${e.note ? `<small>${esc(e.note)}</small>` : ''}</span></td><td>${nt(a)}${e.cur==='JPY' ? `<small>${yen(e.amt)}</small>` : ''}</td><td>${M[e.by]}</td><td>${t ? '給 ' : ''}${who(e.for).split('、').join('<br>')}</td><td>${t ? '' : n0(a/e.for.length)}</td></tr>` };
+  const grp = (h,B) => B.length ? `<tr class="gh"><th colspan="6">${h}</th></tr>${B.map(row).join('')}` : '', pr = A.filter(pre), tp = A.filter(e => !pre(e));
   const head = `<svg viewBox="0 0 24 24"><rect x="4" y="3.500" width="16" height="17" rx="2"/><path d="M4 9h16M4 14.500h16M10 9v11.500"/></svg><span><b>共用花費表</b><small>${syncText()}</small></span>`;
   const f0 = L.querySelector('.ed'); const panel = f0 && stay ? f0 : null;
   L.innerHTML = `<div class="lb2"><header><h2>花費表</h2><button class="x" data-x aria-label="關閉">${ic('x')}</button></header>
-  ${g.sheet ? `<a class="lk ${!g.u||SY.err?'off':''}" href="${esc(g.sheet)}" target="_blank" rel="noopener">${head}<em>打開</em></a>` : `<div class="lk off">${head}</div>`}
-  ${A.length ? `<div class="tw"><table class="led"><thead><tr><th>日期</th><th>項目</th><th>金額</th><th>誰付</th><th>誰要分</th><th>每人</th></tr></thead><tbody>${A.map(e => `<tr data-id="${esc(e.id)}" tabindex="0" role="button" aria-label="修改 ${esc(e.what)}"><td>${e.date.slice(5).split('-').map(Number).join('/')}</td><td><b>${esc(e.what)}</b><span><i style="--c:${CATS.find(c => c[0]===e.cat)?.[1]||'#5E625B'}">${esc(e.cat)}</i>${e.note ? esc(e.note) : ''}</span></td><td>${money(e.amt,e.cur)}</td><td>${M[e.by]}</td><td>${who(e.for).split('、').join('<br>')}</td><td>${money(e.amt/e.for.length,e.cur)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">還沒有紀錄。按下面的「記一筆」開始。</p>'}
-  ${sums ? `<h3>誰要給誰</h3>${sums}` : ''}</div><button class="big" data-add><b>記一筆</b></button>`;
+  ${g.u && g.sheet ? `<a class="lk ${SY.err?'off':''}" href="${esc(g.sheet)}" target="_blank" rel="noopener">${head}<em>打開</em></a>` : ''}
+  <div class="rt">${rateBox('r-main')}<span>改這個數字，日圓的帳全部重算</span></div>
+  ${A.length ? `<section class="su"><h3>SUM UP<b>${nt(r.sum)}</b></h3><table><thead><tr><th></th><th>該出</th><th>先付了</th><th>轉帳</th><th>差額</th></tr></thead><tbody>${M.map((m,i) => `<tr><td>${m}</td><td>${n0(r.owe[i])}</td><td>${n0(r.paid[i])}</td><td>${Math.abs(r.tr[i]) < 1 ? '' : (r.tr[i] > 0 ? '+' : '')+n0(r.tr[i])}</td><td>${Math.abs(r.net[i]) < 1.5 ? '0' : (r.net[i] > 0 ? '+' : '')+n0(r.net[i])}</td></tr>`).join('')}</tbody></table><div class="settle">${r.out.length ? r.out.map(([a,b,x]) => `${M[a]} 給 ${M[b]} <b>${nt(x)}</b>`).join('<br>') : '都結清了'}</div>${A.some(e => e.st==='est') ? '<p>標「估計」的等實際扣款再改，多退少補。海外刷卡手續費之後再記。</p>' : ''}</section>
+  <div class="tw"><table class="led"><thead><tr><th>日期</th><th>項目</th><th>台幣</th><th>誰付</th><th>誰要分</th><th>每人</th></tr></thead><tbody>${grp('旅途中',tp)}${grp('出發前',pr)}</tbody></table></div>` : '<p class="empty">還沒有紀錄。按下面的「記一筆」開始。</p>'}</div><button class="big" data-add><b>記一筆</b></button>`;
   L.querySelector('.lb2').scrollTop = y; if (panel) L.append(panel) }
-function editor(e){ const o = e || {what:'',amt:'',cur:keep.cur,cat:keep.cat,by:keep.by,for:M.map((_,i) => i),date:today(),note:''}, seg = (n,t,l,on) => `<div class="seg">${l.map(([v,s]) => `<label><input type="${t}" name="${n}" value="${v}" ${on(v)?'checked':''}><span>${s}</span></label>`).join('')}</div>`; L.querySelector('.ed')?.remove(); const d = document.createElement('div'); d.className = 'ed'; d.dataset.id = e?.id || '';
+const seg = (n,t,l,on) => `<div class="seg">${l.map(([v,s]) => `<label><input type="${t}" name="${n}" value="${esc(v)}" ${on(v)?'checked':''}><span>${esc(s)}</span></label>`).join('')}</div>`;
+function editor(e){ const o = e || {what:'',amt:'',cur:keep.cur,cat:keep.cat,pay:keep.pay,by:keep.by,for:M.map((_,i) => i),date:today(),note:''}; L.querySelector('.ed')?.remove(); const d = document.createElement('div'); d.className = 'ed'; d.dataset.id = e?.id || '';
   d.innerHTML = `<form class="add" novalidate><header class="w"><h2>${e?'修改':'記一筆'}</h2>${e?`<button type="button" class="dl" data-del>刪除</button>`:''}<button type="button" class="x" data-close aria-label="關閉">${ic('x')}</button></header>
   <label class="w">項目<input type="text" name="what" id="f-what" maxlength="40" autocomplete="off" value="${esc(o.what)}"></label>
   <label>金額<input class="amt" name="amt" id="f-amt" inputmode="decimal" autocomplete="off" value="${o.amt}"></label>
   <fieldset><legend>幣別</legend>${seg('cur','radio',[['JPY','日圓'],['TWD','台幣']],v => v===o.cur)}</fieldset>
-  <fieldset class="w cs"><legend>類別</legend>${seg('cat','radio',CATS.map(c => [c[0],c[0]]),v => v===o.cat)}</fieldset>
-  <fieldset class="w"><legend>誰付</legend>${seg('by','radio',M.map((m,i) => [i,m]),v => v===o.by)}</fieldset>
-  <fieldset class="w"><legend>誰要分<output id="f-each"></output></legend>${seg('for','checkbox',M.map((m,i) => [i,m]),v => o.for.includes(v))}</fieldset>
+  <div class="w jp">${rateBox('f-rate')}<output id="f-tw"></output><label class="ac">刷卡後實際扣的台幣<input name="twd" id="f-twd" inputmode="decimal" autocomplete="off" placeholder="知道再填" value="${o.twd||''}"></label></div>
+  <fieldset class="w cs"><legend>類別</legend>${seg('cat','radio',[...cats(),TR].map(c => [c,c]),v => v===o.cat)}<div class="nc"><input type="text" id="f-nc" maxlength="8" autocomplete="off" placeholder="自己新增類別"><button type="button" data-nc>加入</button></div></fieldset>
+  <fieldset class="w"><legend>付款方式</legend>${seg('pay','radio',PAYS.map(p => [p,p]),v => v===o.pay)}</fieldset>
+  <fieldset class="w"><legend id="l-by">誰付</legend>${seg('by','radio',M.map((m,i) => [i,m]),v => v===o.by)}</fieldset>
+  <fieldset class="w"><legend><span id="l-for">誰要分</span><output id="f-each"></output></legend>${seg('for','checkbox',M.map((m,i) => [i,m]),v => o.for.includes(v))}</fieldset>
   <label>日期<input type="date" name="date" id="f-date" value="${o.date}"></label>
   <label>備註<input type="text" name="note" id="f-note" maxlength="80" autocomplete="off" value="${esc(o.note)}"></label>
+  <fieldset class="w"><legend>狀態</legend>${seg('st','radio',[['','一般'],['est','估計'],['done','已結清']],v => v===(o.st||''))}</fieldset>
   <div class="err" role="alert"></div><button class="go">${e?'改好了':'記下來'}</button></form>`; L.append(d); each(); if (!e) $('#f-what').focus({preventScroll:true}) }
-const num = v => +String(v).normalize('NFKC').replace(/[,，\s¥$]/g,'');
-function each(){ const f = new FormData(L.querySelector('form')), a = num(f.get('amt')), n = f.getAll('for').length; $('#f-each').textContent = a > 0 && n ? `每人 ${money(a/n,f.get('cur'))}` : '' }
+const num = v => +String(v||'').normalize('NFKC').replace(/[,，\s¥$]/g,'').replace(/^NT/i,'');
+function each(){ const q = L.querySelector('form'); if (!q) return; const f = new FormData(q), a = num(f.get('amt')), n = f.getAll('for').length, jp = f.get('cur')==='JPY', rv = num(f.get('rate')) || RT.v, act = num(f.get('twd')), t = jp ? act > 0 ? act : Math.round(a*rv) : a, tr = f.get('cat')===TR; q.querySelector('.jp').hidden = !jp; $('#f-tw').textContent = jp && a > 0 ? `約 ${nt(a*rv)}` : ''; $('#l-by').textContent = tr ? '誰轉的' : '誰付'; $('#l-for').textContent = tr ? '轉給誰' : '誰要分'; $('#f-each').textContent = !tr && t > 0 && n ? `每人 ${nt(t/n)}` : '' }
 function ledger(o){ L.hidden = !o; if (o) { L.innerHTML = ''; SY.same = 0; drawLedger(); try { history.pushState(st,'') } catch {} L.querySelector('.x').focus({preventScroll:true}); tickSync() } else history.back() }
 $('#yen').onclick = () => ledger(true);
 function toast(t, fn, lbl){ document.querySelector('.toast')?.remove(); const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role','status'); d.textContent = t; if (fn) { const b = document.createElement('button'); b.textContent = lbl; b.style.cssText = 'margin-left:14px;color:#F6C98A;padding:4px'; b.onclick = () => { fn(); d.remove() }; d.append(b) } app.append(d); setTimeout(() => d.remove(), fn ? 6000 : 2600) }
 L.addEventListener('input', each);
-L.addEventListener('submit', e => { e.preventDefault(); const f = new FormData(e.target), er = L.querySelector('.err'), id = L.querySelector('.ed').dataset.id, what = f.get('what').trim(), amt = num(f.get('amt')), wh = f.getAll('for').map(Number);
-  if (!what) return er.textContent = '寫一下買了什麼。', $('#f-what').focus(); if (!(amt > 0)) return er.textContent = '金額要填數字。', $('#f-amt').focus(); if (!wh.length) return er.textContent = '至少選一個人分。';
-  const v = {what,amt,cur:f.get('cur'),cat:f.get('cat'),by:+f.get('by'),for:wh,date:f.get('date')||today(),note:f.get('note').trim(),u:Date.now(),d:1}; Object.assign(keep,{cur:v.cur,by:v.by,cat:v.cat}); const old = id && E.find(q => q.id===id); if (old) Object.assign(old,v); else E.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),...v}); L.querySelector('.ed').remove(); touch(); drawLedger(); toast(old ? '改好了' : '記好了') });
+L.addEventListener('change', e => { if (e.target.id !== 'r-main') return; const v = num(e.target.value); if (!(v > .01 && v < 1)) { e.target.value = RT.v; return toast('匯率要像 0.205 這樣') } if (setRate(v)) { drawLedger(); toast('全部重算好了') } });
+L.addEventListener('submit', e => { e.preventDefault(); const f = new FormData(e.target), er = L.querySelector('.err'), id = L.querySelector('.ed').dataset.id, what = f.get('what').trim(), amt = num(f.get('amt')), wh = f.getAll('for').map(Number), jp = f.get('cur')==='JPY', rv = num(f.get('rate')), act = num(f.get('twd'));
+  if (!what) return er.textContent = '寫一下買了什麼。', $('#f-what').focus(); if (!(amt > 0)) return er.textContent = '金額要填數字。', $('#f-amt').focus(); if (jp && !(rv > .01 && rv < 1)) return er.textContent = '匯率要像 0.205 這樣。', $('#f-rate').focus(); if (!wh.length) return er.textContent = f.get('cat')===TR ? '選一下轉給誰。' : '至少選一個人分。';
+  const v = {what,amt,cur:f.get('cur'),twd:jp && act > 0 ? act : undefined,st:f.get('st') || undefined,cat:f.get('cat')||'吃',pay:f.get('pay')||'',by:+f.get('by'),for:wh,date:f.get('date')||today(),note:f.get('note').trim(),u:Date.now(),d:1}; if (jp) setRate(rv); Object.assign(keep,{cur:v.cur,by:v.by,...(v.cat===TR ? {} : {cat:v.cat}),pay:v.pay||keep.pay}); const old = id && E.find(q => q.id===id); if (old) Object.assign(old,v); else E.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),...v}); L.querySelector('.ed').remove(); touch(); drawLedger(); toast(old ? '改好了' : '記好了') });
 L.addEventListener('click', e => { const b = e.target.closest('button'), r = e.target.closest('tr[data-id]'); if (r) { const o = E.find(q => q.id===r.dataset.id); if (o) editor(o); return } if (e.target.classList.contains('ed')) return e.target.remove(); if (!b) return;
   if ('x' in b.dataset) return ledger(false); if ('add' in b.dataset) return editor(); if ('close' in b.dataset) return L.querySelector('.ed').remove();
+  if ('nc' in b.dataset) { const i = $('#f-nc'), c = i.value.trim(); if (!c || c===TR) return i.focus(); if (!cats().includes(c)) { MY.push(c); LS.set('stm-cats',JSON.stringify(MY)) } const S = L.querySelector('.cs .seg'); let q = [...S.querySelectorAll('input')].find(x => x.value===c); if (!q) { S.lastElementChild.insertAdjacentHTML('beforebegin',`<label><input type="radio" name="cat" value="${esc(c)}"><span>${esc(c)}</span></label>`); q = [...S.querySelectorAll('input')].find(x => x.value===c) } q.checked = true; i.value = ''; return each() }
   if ('del' in b.dataset) { const o = E.find(q => q.id===L.querySelector('.ed').dataset.id); L.querySelector('.ed').remove(); if (!o) return; const c = {...o}; o.x = 1; o.d = 1; o.u = Date.now(); touch(); drawLedger(); toast('刪掉了', () => { const i = E.findIndex(q => q.id===c.id); const n = {...c,u:Date.now(),d:1}; delete n.x; if (i < 0) E.push(n); else E[i] = n; touch(); drawLedger() }, '復原') } });
-L.addEventListener('keydown', e => { if (e.key==='Enter' && e.target.matches('tr[data-id]')) e.target.click() });
+L.addEventListener('keydown', e => { if (e.key==='Enter' && e.target.matches('tr[data-id]')) e.target.click(); if (e.key==='Enter' && e.target.id==='f-nc') { e.preventDefault(); L.querySelector('[data-nc]').click() } if (e.key==='Enter' && e.target.id==='r-main') e.target.blur() });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) tickSync() }); addEventListener('online', () => sync());
 await Snap.init({T,esc,dist,toast,me:() => me,st:() => st,refresh:() => { if (nav) return; renderCard(); curKey = ''; if (st.d >= 0) showDay(false) }});
-if (G().u && E.some(e => e.d)) sync();
-window.__t = {get E(){return E},sync,go:(d,p,s) => go({d,p,s},false),get map(){return map},get nav(){return nav},startNav,plan,snap,tick,T,fix(ll,acc=8){ me = {...(me||{}),ll,acc,spd:1}; onFix() }};
+if (G().u && (RT.d || E.some(e => e.d))) sync();
+window.__t = {get E(){return E},get RT(){return RT},calc,sync,go:(d,p,s) => go({d,p,s},false),get map(){return map},get nav(){return nav},startNav,plan,snap,tick,T,fix(ll,acc=8){ me = {...(me||{}),ll,acc,spd:1}; onFix() }};
 try { history.replaceState(st,'') } catch {}
 render(); document.fonts?.ready.then(() => st.d < 0 && overview()); setTimeout(initMap, 900);
 /* 手機存著舊版時，自動換成最新版 */
