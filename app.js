@@ -252,7 +252,7 @@ function renderCard(){
   if (st.s < 0 || st.d < 0) { card.hidden = true; return }
   if (stop().alts) return altCard();
   const o = stop(), c = CAT[o.cat], w = T.walk[o.w], nv = 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(o.q);
-  card.innerHTML = `<div class="in" style="--c:${c[1]}"><div class="when"><span class="ct">${c[0]}</span>${day().d}　${esc(o.t)}</div><div class="hd"><h2>${esc(o.name)}</h2><div class="gm">${o.sv ? `<a href="${sv(o.sv)}" target="_blank" rel="noopener" aria-label="看${esc(o.name)}的街景">${ic('man')}<span>街景</span></a>` : ''}<a href="${nv}" target="_blank" rel="noopener" aria-label="在 Google 地圖開啟${esc(o.name)}">${ic('pin')}<span>地圖</span></a></div></div><p>${esc(o.p)}</p>${o.n.length ? `<dl>${rows(o.n)}</dl>` : ''}${(o.ri||[]).some(r => r.f==='已買票' && /はやぶさ|こまち/.test(r.no)) ? tipBtn('用西瓜卡進站，先綁車票') : ''}${BK && o.bk ? `<dl class="bk">${bkRows(o.bk)}</dl>` : ''}${shopBox(o)}</div>${(o.ri||[]).length ? `<div class="tks n${Math.min(3,o.ri.length)}">${o.ri.map(ticket).join('')}</div>` : ''}${w || Snap.has(o.id) ? `<div class="acts">${Snap.has(o.id) ? `<button class="snapgo"><img src="art/girls.webp" alt=""><b>${Snap.last(o.id) ? '再拍一張' : '快拍'}</b></button>` : ''}${w ? `<button class="walkgo">${ic('walk')}<div class="wt"><b>${o.wt ? `走到${esc(o.wt)}` : '走路帶路'}</b><span>${mt(w.m)}・約 ${Math.max(1,Math.round(w.m/70))} 分鐘</span></div></button>` : ''}</div>` : ''}`;
+  card.innerHTML = `<div class="in" style="--c:${c[1]}"><div class="when"><span class="ct">${c[0]}</span>${day().d}　${esc(o.t)}</div><div class="hd"><h2>${esc(o.name)}</h2><div class="gm">${o.sv ? `<a href="${sv(o.sv)}" target="_blank" rel="noopener" aria-label="看${esc(o.name)}的街景">${ic('man')}<span>街景</span></a>` : ''}<a href="${nv}" target="_blank" rel="noopener" aria-label="在 Google 地圖開啟${esc(o.name)}">${ic('pin')}<span>地圖</span></a></div></div>${o.p ? `<p>${esc(o.p)}</p>` : ''}${o.n.length ? `<dl>${rows(o.n)}</dl>` : ''}${(o.ri||[]).some(r => /已買票|改票/.test(r.f) && /はやぶさ|こまち/.test(r.no)) ? tipBtn('用西瓜卡進站，先綁車票') : ''}${BK && o.bk ? `<dl class="bk">${bkRows(o.bk)}</dl>` : ''}${shopBox(o)}</div>${(o.ri||[]).length ? `<div class="tks n${Math.min(3,o.ri.length)}">${o.ri.map(ticket).join('')}</div>` : ''}${w || Snap.has(o.id) ? `<div class="acts">${Snap.has(o.id) ? `<button class="snapgo"><img src="art/girls.webp" alt=""><b>${Snap.last(o.id) ? '再拍一張' : '快拍'}</b></button>` : ''}${w ? `<button class="walkgo">${ic('walk')}<div class="wt"><b>${o.wt ? `走到${esc(o.wt)}` : '走路帶路'}</b><span>${mt(w.m)}・約 ${Math.max(1,Math.round(w.m/70))} 分鐘</span></div></button>` : ''}</div>` : ''}`;
   card.hidden = false; card.style.transform = ''; card.style.opacity = ''; bindShop(); card.querySelectorAll('[data-tip]').forEach(b => b.onclick = () => { if (!moved) tip(b) }); const g = card.querySelector('.walkgo'); if (g) g.onclick = startNav; const sn = card.querySelector('.snapgo'); if (sn) sn.onclick = () => { if (!moved) Snap.open('cam',o.id) }; card.querySelectorAll('.tk').forEach(b => { const i = +b.dataset.r; if (i===st.f) b.classList.add('on'); b.onclick = () => { if (moved) return; if (o.ri[i].url) pop(o.ri[i], b); else if (T.geo[o.ri[i].g]) go({d:st.d,p:st.p,s:st.s,f:i}) } }); const cs = card.querySelector('.tk.on'); if (cs) cs.scrollIntoView({block:'nearest',inline:'center'});
 }
 /* 三選一的卡片：先看三家，點一家展開，地圖就畫走過去的路 */
@@ -340,8 +340,8 @@ function drawLedger(stay){ navSync(); if (VW==='shop') return drawShop(stay); if
   const f0 = L.querySelector('.ed'); const panel = f0 && stay ? f0 : null;
   L.innerHTML = `<div class="lb2">${tabs()}
   ${g.u && g.sheet ? `<a class="lk ${SY.err?'off':''}" href="${esc(g.sheet)}" target="_blank" rel="noopener">${head}<em>打開</em></a>` : ''}
-  <div class="rt">${rateBox('r-main')}<span>改這個數字，日圓的帳全部重算</span></div>
-  ${A.length ? `<section class="su"><h3>SUM UP<b>${nt(r.sum)}</b></h3><table><thead><tr><th></th><th>該出</th><th>先付了</th><th>轉帳</th><th>差額</th></tr></thead><tbody>${M.map((m,i) => `<tr><td>${m}</td><td>${n0(r.owe[i])}</td><td>${n0(r.paid[i])}</td><td>${Math.abs(r.tr[i]) < 1 ? '' : (r.tr[i] > 0 ? '+' : '')+n0(r.tr[i])}</td><td>${Math.abs(r.net[i]) < 1.5 ? '0' : (r.net[i] > 0 ? '+' : '')+n0(r.net[i])}</td></tr>`).join('')}</tbody></table><div class="settle">${r.out.length ? `<div class="lf"><span>還沒繳清</span><b>${nt(r.left)}</b></div>`+r.out.map(([a,b,x]) => `<div class="ow"><span>${M[a]} 給 ${M[b]}</span><b>${nt(x)}</b><button data-cl="${a},${b}">收到了</button></div>`).join('') : '都繳清了'}</div><p>收到錢就在下面那筆打勾，這裡的數字會跟著減少。打了勾就不用再記一筆轉帳。</p>${A.some(e => e.st==='est') ? '<p>標「估計」的等實際扣款再改，多退少補。海外刷卡手續費之後再記。</p>' : ''}</section>
+  <div class="rt">${rateBox('r-main')}</div>
+  ${A.length ? `<section class="su"><h3>SUM UP<b>${nt(r.sum)}</b></h3><table><thead><tr><th></th><th>該出</th><th>先付了</th><th>轉帳</th><th>差額</th></tr></thead><tbody>${M.map((m,i) => `<tr><td>${m}</td><td>${n0(r.owe[i])}</td><td>${n0(r.paid[i])}</td><td>${Math.abs(r.tr[i]) < 1 ? '' : (r.tr[i] > 0 ? '+' : '')+n0(r.tr[i])}</td><td>${Math.abs(r.net[i]) < 1.5 ? '0' : (r.net[i] > 0 ? '+' : '')+n0(r.net[i])}</td></tr>`).join('')}</tbody></table><div class="settle">${r.out.length ? `<div class="lf"><span>還沒繳清</span><b>${nt(r.left)}</b></div>`+r.out.map(([a,b,x]) => `<div class="ow"><span>${M[a]} 給 ${M[b]}</span><b>${nt(x)}</b><button data-cl="${a},${b}">收到了</button></div>`).join('') : '都繳清了'}</div></section>
   <div class="tw"><table class="led"><thead><tr><th>日期</th><th>項目</th><th>台幣</th><th>誰付</th><th>誰繳了</th><th>每人</th></tr></thead><tbody>${grp('旅途中',tp)}${grp('出發前',pr)}</tbody></table></div>` : '<p class="empty">還沒有紀錄。按下面的「記一筆」開始。</p>'}</div><button class="big" data-add><b>記一筆</b></button>`;
   L.querySelector('.lb2').scrollTop = y; if (panel) L.append(panel) }
 const seg = (n,t,l,on) => `<div class="seg">${l.map(([v,s]) => `<label><input type="${t}" name="${n}" value="${esc(v)}" ${on(v)?'checked':''}><span>${esc(s)}</span></label>`).join('')}</div>`;
@@ -380,13 +380,13 @@ function drawShop(stay){ const y = L.querySelector('.lb2')?.scrollTop || 0, g = 
   const DS = T.days.map(d => { const m = new Map(); A.forEach(e => !e.ok && e.at.forEach(a => { if (a.d!==d.id) return; if (!m.has(a.n)) m.set(a.n,{a,l:[]}); m.get(a.n).l.push(e) })); return [d,[...m.values()]] }).filter(q => q[1].length), no = A.filter(e => !e.ok && !e.at.length), dn = A.filter(e => e.ok);
   const also = (e,a) => { const o = e.at.filter(q => q.d!==a.d || q.n!==a.n); return o.length ? `也可以 ${o.map(q => q.n===a.n ? DAYN(q.d).d : `${DAYN(q.d).d} ${q.n}`).join('、')}` : '' };
   const plc = ({a,l},d) => `<div class="sp"><div class="sn"><b>${esc(a.n)}</b><button type="button" data-go="${d.id}/${esc(atS(a))}">看地圖</button></div>${l.map(e => shopRow(e,also(e,a))).join('')}</div>`, sec = (h,l) => l.length ? `<section class="sd"><h3>${h}</h3><div class="sp">${l.map(e => shopRow(e,'')).join('')}</div></section>` : '';
-  L.innerHTML = `<div class="lb2">${tabs()}${g.u ? `<p class="hint lk"><span><small>${syncText()}</small></span></p>` : ''}${A.length ? `${DS.map(([d,l]) => `<section class="sd"><h3>${d.d}<span>${esc(d.name)}</span></h3>${l.map(q => plc(q,d)).join('')}</section>`).join('')}${sec('還沒決定在哪買',no)}${sec('買到了',dn)}` : '<p class="empty">還沒有東西。按下面的按鈕，打「絲襪」或店名看看。</p>'}</div><button class="big" type="button" data-shop><b>加要買的東西</b></button>`;
+  L.innerHTML = `<div class="lb2">${tabs()}${g.u ? `<p class="hint lk"><span><small>${syncText()}</small></span></p>` : ''}${A.length ? `${DS.map(([d,l]) => `<section class="sd"><h3>${d.d}<span>${esc(d.name)}</span></h3>${l.map(q => plc(q,d)).join('')}</section>`).join('')}${sec('還沒決定在哪買',no)}${sec('買到了',dn)}` : '<p class="empty">還沒有東西</p>'}</div><button class="big" type="button" data-shop><b>加要買的東西</b></button>`;
   L.querySelector('.lb2').scrollTop = y; if (f0) L.append(f0) }
 let SF = null;
 function shopForm(e,at){ L.querySelector('.ed')?.remove(); SF = {id:e?.id,at:(e?.at || at || []).map(a => ({...a})),hits:[],o:[],t:0,pre:!e && !!at}; const d = document.createElement('div'); d.className = 'ed'; d.dataset.id = e?.id || '';
   d.innerHTML = `<form class="add sf" novalidate><header class="w"><h2>${e ? '修改' : '加要買的東西'}</h2>${e ? '<button type="button" class="dl" data-sx>刪除</button>' : ''}<button type="button" class="x" data-close aria-label="關閉">${ic('x')}</button></header>
-  <label class="w">要買什麼<input type="text" id="s-what" maxlength="40" autocomplete="off" placeholder="絲襪、面膜、蘋果乾" value="${esc(e?.what||'')}"></label>
-  <label class="w">在哪裡買<input type="text" id="s-where" maxlength="40" autocomplete="off" placeholder="想找別家就打店名，例如 無印良品"></label>
+  <label class="w">要買什麼<input type="text" id="s-what" maxlength="40" autocomplete="off" placeholder="" value="${esc(e?.what||'')}"></label>
+  <label class="w">在哪裡買<input type="text" id="s-where" maxlength="40" autocomplete="off" placeholder="店名"></label>
   <div class="w" id="s-hit" aria-live="polite"></div>
   <div class="w" id="s-at"></div>
   <fieldset class="w"><legend>誰要買</legend>${seg('sw','checkbox',M.map((m,i) => [i,m]),v => (e?.who || M.map((_,i) => i)).includes(v))}</fieldset>
@@ -395,13 +395,13 @@ function shopForm(e,at){ L.querySelector('.ed')?.remove(); SF = {id:e?.id,at:(e?
 /* 同一個地方可以排很多天 */
 function shopAt(){ const g = new Map(); SF.at.forEach(a => { if (!g.has(a.n)) g.set(a.n,{...a,ds:new Set()}); g.get(a.n).ds.add(a.d) }); SF.g = [...g.values()];
   const can = a => T.days.filter(d => a.s ? stopsOf(d.id).some(o => o.id===a.s) || a.ds.has(d.id) : nearOf(d.id,a.ll)[0] < 2500 || a.ds.has(d.id));
-  $('#s-at').innerHTML = SF.g.length ? `<span class="lbl">選好的地方，哪天去可以多選</span>${SF.g.map((a,i) => `<div class="sa"><div><b>${esc(a.n)}</b><button type="button" data-rm="${i}" aria-label="拿掉${esc(a.n)}">${ic('x')}</button></div><div class="dy">${can(a).map(d => `<button type="button" data-dy="${i}/${d.id}" aria-pressed="${a.ds.has(d.id)}">${d.d}</button>`).join('')}</div></div>`).join('')}` : '' }
+  $('#s-at').innerHTML = SF.g.length ? `<span class="lbl">哪天去</span>${SF.g.map((a,i) => `<div class="sa"><div><b>${esc(a.n)}</b><button type="button" data-rm="${i}" aria-label="拿掉${esc(a.n)}">${ic('x')}</button></div><div class="dy">${can(a).map(d => `<button type="button" data-dy="${i}/${d.id}" aria-pressed="${a.ds.has(d.id)}">${d.d}</button>`).join('')}</div></div>`).join('')}` : '' }
 function shopHits(){ const w = norm($('#s-what').value), q = norm($('#s-where').value), out = [], has = o => SF.at.some(a => a.n===o.n && a.d===o.d), add = (n,d,s,ll,x) => { if (!out.some(o => o.n===n && o.d===d)) out.push({n,d,s,ll,x}) };
   if (w && !q) T.buy.filter(b => b.k.some(k => { const m = norm(k); return m.includes(w) || w.includes(m) })).forEach(b => b.at.forEach(([d,s,n]) => add(n,d,s)));
   if (q) T.days.forEach(d => stopsOf(d.id).forEach(o => { if (['buy','eat','st'].includes(o.cat) && !o.alts && norm(o.name+(o.sh||'')).includes(q)) add(o.sh||o.name,d.id,o.id) }));
   SF.hits.forEach(h => T.days.map(d => [nearOf(d.id,h.ll),d.id]).filter(x => x[0][0] < 2500).sort((a,b) => a[0][0]-b[0][0]).slice(0,3).forEach(([[m,o],d]) => add(h.n,d,'',h.ll,`離${o.cat==='stay' ? '飯店' : o.alts ? '吃飯的地方' : o.sh||o.name} ${mt(m)}`))); SF.o = out;
   const gq = $('#s-where').value.trim() || $('#s-what').value.trim(), base = SF.at[0]?.d || day()?.id, near = {'0102':'青森駅','0103':'青森駅','0104':'青森駅','0105':'盛岡駅','0106':'角館駅'}[base] || '仙台駅';
-  $('#s-hit').innerHTML = `${out.length ? `<span class="lbl">路線上買得到的地方</span><div class="hs">${out.slice(0,12).map((o,i) => `<button type="button" data-h="${i}" aria-pressed="${has(o)}"><i class="bx"></i><span><b>${esc(o.n)}</b><small>${DAYN(o.d).d}${o.x ? '・'+esc(o.x) : ''}</small></span></button>`).join('')}</div>` : ''}${SF.busy ? '<p class="hint">找店中</p>' : gq && !out.length && !SF.pre ? '<p class="hint">路線附近沒找到，打店名或日文再試一次。</p>' : ''}${gq ? `<a class="gg" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(gq+' '+near)}" target="_blank" rel="noopener">${ic('pin')}在 Google 地圖找「${esc(gq)}」</a>` : ''}` }
+  $('#s-hit').innerHTML = `${out.length ? `<span class="lbl">路線上買得到的地方</span><div class="hs">${out.slice(0,12).map((o,i) => `<button type="button" data-h="${i}" aria-pressed="${has(o)}"><i class="bx"></i><span><b>${esc(o.n)}</b><small>${DAYN(o.d).d}${o.x ? '・'+esc(o.x) : ''}</small></span></button>`).join('')}</div>` : ''}${SF.busy ? '<p class="hint">找店中</p>' : gq && !out.length && !SF.pre ? '<p class="hint">路線附近沒找到</p>' : ''}${gq ? `<a class="gg" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(gq+' '+near)}" target="_blank" rel="noopener">${ic('pin')}在 Google 地圖找「${esc(gq)}」</a>` : ''}` }
 async function shopFind(q){ const f = SF, n = ++f.t; if (q.trim().length < 2) { f.hits = []; f.busy = false; return shopHits() } f.busy = true; shopHits(); let r = [];
   try { const l = (await (await fetch('https://photon.komoot.io/api/?limit=25&bbox=139.6,37.9,142.2,41.6&lat=38.26&lon=140.88&q='+encodeURIComponent(jp1(q)))).json()).features, seen = [];
     r = l.filter(x => x.properties.name && !['garden','vacant','bus_stop','residential'].includes(x.properties.osm_value)).map(x => { const ll = x.geometry.coordinates.map(v => +v.toFixed(6)); return {n:x.properties.name,ll,r:Math.min(...T.days.map(d => nearOf(d.id,ll)[0]))} }).filter(h => h.r < 2500 && !seen.some(s => s.n===h.n && dist(s.ll,h.ll) < 60) && seen.push(h)).sort((a,b) => a.r-b.r).slice(0,4);
@@ -419,43 +419,48 @@ function shopClick(b){ const D = b.dataset;
   if ('sx' in D) { const o = SH.find(e => e.id===SF.id), c = {...o}; L.querySelector('.ed').remove(); o.x = 1; o.u = Date.now(); o.d = 1; touchS(); drawShop(); toast('刪掉了', () => { const k = SH.findIndex(e => e.id===c.id), n = {...c,u:Date.now(),d:1}; if (k < 0) SH.push(n); else SH[k] = n; touchS(); if (!L.hidden) drawShop() }, '復原'); return true }
   return false }
 /* 行前準備：現金照行程一天一天算；打勾只存在自己的手機 */
-const CASH = [['12/30','瑞巌寺、可頌、鯛魚燒、毛豆奶昔',2350],['12/31','焼肉 八幡、共同浴場、回山形的巴士',5500],['1/3','アンジュ、燈籠列車、大鰐回青森的車票',3350],['1/4','暖爐列車那條全程。去八甲田只要 ¥1,300',6660],['1/5–1/7','田沢湖的巴士、角館午餐、青柳家',5580]], CASHT = 30000;
+const CASH = [['12/30','瑞巌寺、福浦橋、可頌、鯛魚燒',1950],['12/31','焼肉 八幡、共同浴場、回程巴士',5500],['1/1','狐狸村門票',1500],['1/3','アンジュ、燈籠列車、回程車票',3350],['1/4','暖爐列車',6660],['1/5–1/7','田沢湖巴士、角館午餐、青柳家',5580]], CASHT = 30000;
 const PREP = [
-  ['穿的',[['coat','羽絨外套','長度蓋過屁股、會擋水的。穿在身上去，行李才放得下'],['heat','發熱衣褲 3–4 套','不夠的話 1/2 在仙台 PARCO 旁邊的 UNIQLO 補'],['knit','毛衣或刷毛 2–3 件','室內暖氣很強，要好穿脫'],['pants','擋風的長褲 2 件','牛仔褲沾到雪會濕'],['boots','防滑的雪靴','弘前、角館、藏王都要在雪上走'],['socks','厚襪子 5 雙','多一雙放隨身包，濕了可以換'],['hat','毛帽、圍巾、手套','帽子要蓋住耳朵，手套要能滑手機'],['warm','暖暖包','貼的和握的各帶幾個，日本藥妝店也買得到']]],
-  ['泡湯',[['towel','毛巾','上湯共同浴場沒有毛巾也沒有淋浴'],['coin','¥100 硬幣','上湯是把 ¥300 投進箱子'],['tie','髮圈、塑膠袋','裝濕毛巾']]],
-  ['隨身包',[['pass','護照','免稅也要看正本'],['card','信用卡帶兩張','一張要是 JCB，桜の里只收 JCB 和 AMEX'],['stu','學生證','弘前的美術館學生票 ¥1,000，一般 ¥1,600'],['power','行動電源、充電線','行動電源不能託運。天氣冷，手機掉電很快'],['med','常用的藥','感冒、腸胃、暈車'],['skin','護唇膏、乳液','又冷又乾'],['umb','折疊傘','1/1 前後可能下雨']]]];
+  ['穿的',[['coat','羽絨外套，防潑水的'],['heat','發熱衣褲 3–4 套'],['knit','毛衣或刷毛 2–3 件'],['pants','擋風的長褲 2 件'],['boots','防滑雪靴'],['socks','厚襪子 5 雙'],['hat','毛帽、圍巾、手套'],['warm','暖暖包']]],
+  ['泡湯',[['towel','毛巾'],['coin','¥100 硬幣'],['tie','髮圈、塑膠袋']]],
+  ['隨身包',[['pass','護照'],['ins','保險單截圖'],['card','信用卡兩張，一張 JCB'],['stu','學生證'],['power','行動電源、充電線','不能託運'],['med','常用的藥'],['skin','護唇膏、乳液'],['umb','折疊傘']]]];
 let PC = J('stm-prep',{}), PX = J('stm-prep-x',[]); const saveP = () => { LS.set('stm-prep',JSON.stringify(PC)); LS.set('stm-prep-x',JSON.stringify(PX)) };
 const tipBtn = t => `<button class="tipb" type="button" data-tip><i>!</i>${t}</button>`;
 function drawPrep(stay){ const y = L.querySelector('.lb2')?.scrollTop || 0, all = PREP.flatMap(g => g[1]).concat(PX), dn = all.filter(x => PC[x[0]]).length, sum = CASH.reduce((t,c) => t+c[2],0);
   const row = (x,own) => `<div class="sr${PC[x[0]] ? ' ok' : ''}"><button class="ck" type="button" data-pc="${esc(x[0])}" aria-pressed="${!!PC[x[0]]}" aria-label="${esc(x[1])}${PC[x[0]] ? '好了' : '還沒'}"><i class="bx"></i></button><div class="stx"><b>${esc(x[1])}</b>${x[2] ? `<small>${esc(x[2])}</small>` : ''}</div>${x[3] ? tipBtn('怎麼綁') : ''}${own ? `<button class="px" type="button" data-px="${esc(x[0])}" aria-label="刪掉${esc(x[1])}">${ic('x')}</button>` : ''}</div>`;
   L.innerHTML = `<div class="lb2 prep">${tabs()}<p class="pn"><b>${dn}</b> / ${all.length} 樣好了</p>
-  <section class="sd"><h3>現金</h3><div class="sp csh"><div class="big1"><span>每人帶</span><b>¥${CASHT.toLocaleString()}</b><small>約 ${nt(CASHT*RT.v)}</small></div><table><tbody>${CASH.map(c => `<tr><th>${c[0]}</th><td>${c[1]}</td><td>¥${c[2].toLocaleString()}</td></tr>`).join('')}<tr><th></th><td>計程車，還有沒查到能不能刷卡的店</td><td>¥${(CASHT-sum).toLocaleString()}</td></tr></tbody></table><p>都抓比較貴的那個選項。購物、飯店和大部分晚餐可以刷卡。不夠的話，7-11 的 ATM 可以用海外提款卡領。</p></div></section>
-  <section class="sd"><h3>天氣</h3><div class="sp csh"><table class="wx"><tbody><tr><th>仙台</th><td>12/29–12/31</td><td>4–8°</td><td>−1 到 −3°</td></tr><tr><th>青森</th><td>1/2–1/4</td><td>−3 到 −1°</td><td>−4 到 −5°</td></tr><tr><th>青森</th><td>1/5–1/7</td><td>0–2°</td><td>−2 到 −3°</td></tr></tbody></table><p>左邊是白天、右邊是晚上。1/2、1/3 有大雪的可能，早上先看車有沒有開。藏王山頂會比街上冷很多。</p><a class="gg" href="https://tenki.jp/forecast/2/5/3110/2201/10days.html" target="_blank" rel="noopener">12/27 的 tenki.jp 預報，看最新的</a></div></section>
+  <section class="sd"><h3>現金</h3><div class="sp csh"><div class="big1"><span>每人帶</span><b>¥${CASHT.toLocaleString()}</b><small>約 ${nt(CASHT*RT.v)}</small></div><table><tbody>${CASH.map(c => `<tr><th>${c[0]}</th><td>${c[1]}</td><td>¥${c[2].toLocaleString()}</td></tr>`).join('')}<tr><th></th><td>計程車、不能刷卡的店</td><td>¥${(CASHT-sum).toLocaleString()}</td></tr></tbody></table></div></section>
+  <section class="sd"><h3>天氣</h3><div class="sp csh"><table class="wx"><tbody><tr><th>仙台</th><td>12/29–12/31</td><td>4–8°</td><td>−1 到 −3°</td></tr><tr><th>青森</th><td>1/2–1/4</td><td>−3 到 −1°</td><td>−4 到 −5°</td></tr><tr><th>青森</th><td>1/5–1/7</td><td>0–2°</td><td>−2 到 −3°</td></tr></tbody></table><a class="gg" href="https://tenki.jp/forecast/2/5/3110/2201/10days.html" target="_blank" rel="noopener">看最新預報</a></div></section>
   ${PREP.map(([h,l]) => `<section class="sd"><h3>${h}</h3><div class="sp">${l.map(x => row(x)).join('')}</div></section>`).join('')}
-  <section class="sd"><h3>自己加的</h3><div class="sp">${PX.map(x => row(x,1)).join('')}<form class="pf"><input type="text" id="p-new" maxlength="30" autocomplete="off" placeholder="例如 隱形眼鏡" aria-label="要帶的東西"><button>加</button></form></div></section></div>`;
+  <section class="sd"><h3>自己加的</h3><div class="sp">${PX.map(x => row(x,1)).join('')}<form class="pf"><input type="text" id="p-new" maxlength="30" autocomplete="off" placeholder="要帶的東西" aria-label="要帶的東西"><button>加</button></form></div></section></div>`;
   L.querySelector('.lb2').scrollTop = y }
 function prepClick(b){ const D = b.dataset; if ('tip' in D) { tip(b); return true } if (D.td) { TD[D.td] ? delete TD[D.td] : TD[D.td] = 1; LS.set('stm-todo',JSON.stringify(TD)); drawTodo(); navSync(); return true } if (D.tgo) { L.hidden = true; go({d:T.days.findIndex(d => d.id===D.tgo),p:0,s:-1,c:1}); return true } if (D.pc) { PC[D.pc] ? delete PC[D.pc] : PC[D.pc] = 1; saveP(); drawPrep(); return true } if (D.px) { PX = PX.filter(x => x[0]!==D.px); delete PC[D.px]; saveP(); drawPrep(); return true } return false }
 function savePrep(){ const v = $('#p-new').value.trim(); if (!v) return; PX.push(['x'+Date.now().toString(36),v]); saveP(); drawPrep(); $('#p-new').focus({preventScroll:true}) }
 /* 西瓜卡怎麼綁車票 */
-function tip(el){ popFrom = el; const P = $('#pop'); P.className = 'up'; P.innerHTML = `<div class="sq tipc in" role="dialog" aria-modal="true" aria-label="把車票綁到西瓜卡"><button class="x" aria-label="關閉">${ic('x')}</button><h3>把車票綁到西瓜卡</h3><p>綁好以後不用取票，手機碰一下新幹線的閘門就能進站。</p>
+function tip(el){ popFrom = el; const P = $('#pop'); P.className = 'up'; P.innerHTML = `<div class="sq tipc in" role="dialog" aria-modal="true" aria-label="把車票綁到西瓜卡"><button class="x" aria-label="關閉">${ic('x')}</button><h3>把車票綁到西瓜卡</h3>
   <div class="two"><div><small>iPhone 錢包</small><b>•••• 1234</b><em class="no">只有後四碼</em></div><div><small>Suica App</small><b>JE80 1234 5678<br>9012 3</b><em>完整 17 位，要這個</em></div></div>
   <h4>粉圓、小石</h4><ol><li><a href="https://apps.apple.com/tw/app/suica/id1156875272" target="_blank" rel="noopener">下載 Suica App</a>，台灣帳號就能裝。</li><li>打開後點自己那張西瓜卡。</li><li>把 JE 開頭的 17 位號碼傳給圓圓。</li></ol>
   <h4>圓圓</h4><ol start="4"><li>登入<a href="https://www.eki-net.com/" target="_blank" rel="noopener">えきねっと</a>，進「マイページ」。</li><li>在那班車按「ICカードを設定してください」。</li><li>選「手入力」，填三個人的號碼和名字，勾「ICカード情報を保存」。後面三班直接選，不用再打。</li><li>按「紐づけを自動で行う」。想自己排座位就選另一個。</li><li>四班車都要綁一次。</li></ol>
-  <h4>搭車那天</h4><p>每個人用自己的手機過閘門，不能一支手機刷三個人。發車前 4 分鐘都還能綁。綁好以後不要把西瓜卡從錢包刪掉。</p></div>`; P.hidden = false; P.querySelector('.x').focus({preventScroll:true}) }
+  <h4>搭車</h4><p>每個人用自己的手機過閘門。</p></div>`; P.hidden = false; P.querySelector('.x').focus({preventScroll:true}) }
 /* 還要做的事：照期限排，做完打勾；上面三列自己算 */
-const TODO = [['vjw','出發前','填 Visit Japan Web','入境和海關的 QR code 先截圖',['打開','https://www.vjw.digital.go.jp/']],
-  ['topup','出發前','西瓜卡先儲值 ¥5,000','機場線、仙石線、仙山線、青森到弘前都刷它'],
-  ['esim','出發前','裝好 eSIM','落地再打開漫遊'],
-  ['home','出發前','把這個網站加到主畫面','從 LINE 點進來的要先用 Safari 打開'],
-  ['zao','12/31 早上','看藏王有沒有點燈','12/26、27 因為雪不夠取消過',['官網','https://zaoropeway.co.jp/winter/juhyo.php']],
-  ['zen','1/1 前','請 Dormy 櫃台訂 1/7 善治郎','只收電話訂位，15:00 之後的才收'],
-  ['suica','1/2 上車前','把車票綁到西瓜卡','四段新幹線都要綁','tip'],
-  ['uosen','1/2 前','訂 1/2 晚餐','想吃魚鮮水産可以線上訂。還沒決定就先跳過',['線上訂位','https://www.hotpepper.jp/strJ000692841/']],
-  ['koro','1/3 前','訂 1/3 晚餐','想吃呼炉凪来可以線上訂',['線上訂位','https://www.hotpepper.jp/strJ004613087/']],
-  ['jop','1/4 前','訂 1/4 晚餐','想吃じょっぱり可以線上訂',['線上訂位','https://autoreserve.com/ja/restaurants/ZajafR7ArmgDqRSN8J8j']],
-  ['kogin','1/3 早上','請飯店櫃台問燈籠列車有沒有開','打 0172-32-6449'],
-  ['d0104','1/3 前','決定 1/4 要去哪','選八甲田的話，巴士要先上網預約',['看三個方案','0104']],
-  ['komachi','1/5','買 1/6 的兩段こまち','田沢湖到角館來回，每人約 ¥3,640。想省就坐 15:25 的普通車回來',['えきねっと','https://www.eki-net.com/']]];
+const TODO = [['ins','今天','買旅平險','離開台灣前要買好'],
+  ['esim','今天','買 eSIM'],
+  ['yen','今天','換日幣','每人 ¥30,000'],
+  ['swap','今天','1/2 新幹線改成 13:32','はやぶさ17 → はやぶさ21，不用手續費',['えきねっと','https://www.eki-net.com/']],
+  ['vjw','出發前','填 Visit Japan Web','',['打開','https://www.vjw.digital.go.jp/']],
+  ['checkin','出發前','虎航線上報到'],
+  ['atm','出發前','提款卡開通海外提款'],
+  ['topup','出發前','西瓜卡儲值 ¥5,000'],
+  ['zao','12/31 早上','看藏王有沒有點燈','',['官網','https://zaoropeway.co.jp/winter/juhyo.php']],
+  ['d0101','12/31 前','決定 1/1 要去哪','',['看兩個選項','0101']],
+  ['zen','1/1 前','請 Dormy 櫃台訂 1/7 善治郎'],
+  ['suica','1/2 上車前','把車票綁到西瓜卡','','tip'],
+  ['uosen','1/2 前','訂 1/2 晚餐','魚鮮水産',['線上訂位','https://www.hotpepper.jp/strJ000692841/']],
+  ['koro','1/3 前','訂 1/3 晚餐','呼炉凪来',['線上訂位','https://www.hotpepper.jp/strJ004613087/']],
+  ['kogin','1/3 早上','請櫃台問燈籠列車有沒有開','0172-32-6449'],
+  ['d0104','1/3 前','決定 1/4 要去哪','八甲田的巴士要先預約',['看三個選項','0104']],
+  ['jop','1/4 前','訂 1/4 晚餐','じょっぱり',['線上訂位','https://autoreserve.com/ja/restaurants/ZajafR7ArmgDqRSN8J8j']],
+  ['komachi','1/5','買 1/6 的兩段こまち','田沢湖到角館來回，每人約 ¥3,640',['えきねっと','https://www.eki-net.com/']]];
 let TD = J('stm-todo',{});
 function drawTodo(stay){ const y = L.querySelector('.lb2')?.scrollTop || 0, lf = TODO.filter(x => !TD[x[0]]), ok = TODO.filter(x => TD[x[0]]), sh = shLive().filter(e => !e.ok).length, mo = calc().left, ml = T.days.flatMap(d => d.opt ? [] : stopsOf(d.id).filter(o => o.alts && EAT[o.id]==null).map(o => [d,o]));
   const row = x => `<div class="sr${TD[x[0]] ? ' ok' : ''}"><button class="ck" type="button" data-td="${x[0]}" aria-pressed="${!!TD[x[0]]}" aria-label="${esc(x[2])}${TD[x[0]] ? '做完了' : '還沒做'}"><i class="bx"></i></button><div class="stx"><em>${x[1]}</em><b>${esc(x[2])}</b>${x[3] ? `<small>${esc(x[3])}</small>` : ''}${x[4]==='tip' ? tipBtn('怎麼綁') : x[4] ? /^h/.test(x[4][1]) ? `<a class="tl" href="${x[4][1]}" target="_blank" rel="noopener">${x[4][0]}</a>` : `<button class="tl" type="button" data-tgo="${x[4][1]}">${x[4][0]}</button>` : ''}</div></div>`;
