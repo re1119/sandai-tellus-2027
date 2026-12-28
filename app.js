@@ -444,8 +444,7 @@ function tip(el){ popFrom = el; const P = $('#pop'); P.className = 'up'; P.inner
   <h4>搭車</h4><p>每個人用自己的手機過閘門。</p></div>`; P.hidden = false; P.querySelector('.x').focus({preventScroll:true}) }
 /* 還要做的事：照期限排，做完打勾；上面三列自己算 */
 const TODO = [['ins','今天','買旅平險','離開台灣前要買好'],
-  ['esim','今天','買 eSIM'],
-  ['yen','今天','換日幣','每人 ¥30,000'],
+  ['esim','今天','買 eSIM','',['KKday','https://www.kkday.com/zh-tw/product/154783']],
   ['swap','今天','1/2 新幹線改成 13:32','はやぶさ17 → はやぶさ21，不用手續費',['えきねっと','https://www.eki-net.com/']],
   ['vjw','出發前','填 Visit Japan Web','',['打開','https://www.vjw.digital.go.jp/']],
   ['checkin','出發前','虎航線上報到'],
