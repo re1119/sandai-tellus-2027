@@ -12,11 +12,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Serif+JP:wght@400;500;600;700&family=Noto+Serif+TC:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=118">
+<link rel="stylesheet" href="style.css?v=119">
 <link rel="preload" as="image" href="maps/tohoku.webp">
 <link rel="preload" as="image" href="art/zao.webp">
 <link rel="preload" as="image" href="art/fox.webp">
-<link rel="preload" as="fetch" href="data/trip.json?v=118" crossorigin>
+<link rel="preload" as="fetch" href="data/trip.json?v=119" crossorigin>
 </head>
 <body>
 <main class="app" id="app">
@@ -42,16 +42,16 @@
   <article class="card" id="card" hidden aria-live="polite"></article>
   <div id="pop" hidden></div>
   <button class="snapb" id="snapb" aria-label="快拍時刻"><img src="art/girls.webp" alt=""><span id="snapn"></span></button>
-  <nav id="nb" aria-label="主選單"><button data-n="map" aria-label="地圖"><span class="stn"><i class="rk"></i><i class="ic"><svg viewBox="0 0 24 24"><path d="M3.500 6.500 9 4l6 2.500L20.500 4v13.500L15 20l-6-2.500L3.500 20zM9 4v13.500M15 6.500V20"/></svg></i><i class="cap"></i><u hidden></u></span></button><button data-n="prep" aria-label="行前準備、購物清單"><span class="stn"><i class="rk"></i><i class="ic"><svg viewBox="0 0 24 24"><path d="M4.500 8.500h15V20h-15zM9 8.500V5.500A1.500 1.500 0 0 1 10.500 4h3A1.500 1.500 0 0 1 15 5.500v3M8.500 8.500V20M15.500 8.500V20"/></svg></i><i class="cap"></i><u hidden></u></span></button><button data-n="add" aria-label="加行程"><span class="stn"><i class="rk"></i><i class="ic"><svg viewBox="0 0 24 24"><path d="M12 4.500v15M4.500 12h15"/></svg></i><i class="cap"></i><u hidden></u></span></button><button data-n="money" aria-label="算帳"><span class="stn"><i class="rk"></i><i class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="m8.700 7.500 3.300 4.500 3.300-4.500M12 12v5M9.300 12.500h5.400M9.300 14.800h5.400"/></svg></i><i class="cap"></i><u hidden></u></span></button><button data-n="todo" aria-label="還要做的事"><span class="stn"><i class="rk"></i><i class="ic"><svg viewBox="0 0 24 24"><path d="M10 6.500h10M10 12h10M10 17.500h10M3.500 6.500 5 8l2.600-3M3.500 12 5 13.500l2.600-3M3.500 17.500 5 19l2.600-3"/></svg></i><i class="cap"></i><u hidden></u></span></button><img id="bny" src="art/bunny.webp" alt=""></nav>
+  <nav id="nb" aria-label="主選單"><button data-n="map" aria-label="地圖行程"><span class="stn"><i class="rk"></i><i class="ic"><svg viewBox="0 0 24 24"><path d="M3.500 6.500 9 4l6 2.500L20.500 4v13.500L15 20l-6-2.500L3.500 20zM9 4v13.500M15 6.500V20"/></svg></i><i class="cap"></i><u hidden></u></span></button><button data-n="prep" aria-label="天氣穿搭隨身"><span class="stn"><i class="rk"></i><i class="ic"><svg viewBox="0 0 24 24"><path d="M7.300 14.500a3.900 3.900 0 1 1 .7-7.700 5 5 0 0 1 9.500 1.300 3.200 3.200 0 0 1-.4 6.400zM8 18v2.500M12 17.500V20M16 18v2.500"/></svg></i><i class="cap"></i><u hidden></u></span></button><button data-n="money" aria-label="花費記帳"><span class="stn"><i class="rk"></i><i class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="m8.700 7.500 3.300 4.500 3.300-4.500M12 12v5M9.300 12.500h5.400M9.300 14.800h5.400"/></svg></i><i class="cap"></i><u hidden></u></span></button><button data-n="shop" aria-label="購物清單"><span class="stn"><i class="rk"></i><i class="ic"><svg viewBox="0 0 24 24"><path d="M5 8.500h14l-1 11.500H6zM9 8.500V7a3 3 0 0 1 6 0v1.500"/></svg></i><i class="cap"></i><u hidden></u></span></button><button data-n="todo" aria-label="待辦事項"><span class="stn"><i class="rk"></i><i class="ic"><svg viewBox="0 0 24 24"><path d="M10 6.500h10M10 12h10M10 17.500h10M3.500 6.500 5 8l2.600-3M3.500 12 5 13.500l2.600-3M3.500 17.500 5 19l2.600-3"/></svg></i><i class="cap"></i><u hidden></u></span></button><img id="bny" src="art/bunny.webp" alt=""></nav>
   <section class="ledger" id="ledger" hidden aria-label="花費表"></section>
   <section id="snap" hidden aria-label="快拍時刻"></section>
   <div id="intro" aria-label="開場動畫"><canvas></canvas><div class="itt" aria-hidden="true"></div><button class="isk">跳過</button></div>
 </main>
 <noscript>這個網站需要開啟 JavaScript。</noscript>
-<script src="intro.js?v=118"></script>
+<script src="intro.js?v=119"></script>
 <script src="lib/maplibre-gl.js"></script>
-<script src="film.js?v=118"></script>
-<script src="snap.js?v=118"></script>
-<script src="app.js?v=118"></script>
+<script src="film.js?v=119"></script>
+<script src="snap.js?v=119"></script>
+<script src="app.js?v=119"></script>
 </body>
 </html>
