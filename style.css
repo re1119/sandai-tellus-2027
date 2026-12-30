@@ -675,3 +675,13 @@ dt.ki{display:grid;place-items:center start;color:#6B6F67}dt.ki i{width:19px;hei
 .way li{counter-increment:w;position:relative;padding-left:32px}
 .way li::before{content:counter(w);position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;background:var(--c);color:#fff;font:700 13px/22px var(--mono);text-align:center}
 .way .sg{display:inline-block;padding:0 7px 0 5px;border:1.5px solid var(--g);border-left-width:11px;border-radius:4px;background:#fff;line-height:1.4;white-space:nowrap}
+/* v132 記帳五欄 */
+.led th:nth-child(1){width:10.5%}.led th:nth-child(3){width:19.5%}.led th:nth-child(4){width:12%}.led th:nth-child(5){width:31%}
+.led td.fw{text-align:left!important;font-family:var(--serif)!important;letter-spacing:0!important}
+.led td.fw em{margin-left:auto;font:600 12.5px var(--mono);letter-spacing:-.02em}
+.led td.fw .pm{display:flex;align-items:center;gap:5px;padding:0 0 0 23px;min-height:32px}
+.led .pk{gap:5px;min-height:36px}.led td.fw .to{display:block;padding:7px 0 0}
+.led .wd~td:nth-child(4){padding-left:6px!important;text-align:left}
+.pf span{display:inline-block;max-width:100%}
+.led tr.cl td,.led tr.cl td:not(.fw){opacity:.5}
+.led td.fw .pk{padding:0}
