@@ -668,3 +668,10 @@ dt.ki{display:grid;place-items:center start;color:#6B6F67}dt.ki i{width:19px;hei
 .th.np{display:grid;place-items:center;color:#9AA096}.th.np i{width:24px;height:24px}
 .lb2{isolation:isolate}.hp{width:44px;height:44px}.lb2 header{padding-bottom:9px;margin-bottom:2px}
 .dt>summary b+i{margin-left:0}
+
+/* 車站：標題第二行是路線＋月台，走法一步一步 */
+.card h2 .pf{display:block;font-style:normal;font-size:16px;font-weight:700;line-height:1.45;color:var(--c)}
+.way{grid-column:1/-1;list-style:none;counter-reset:w;margin:0 0 4px;padding:0;display:grid;gap:9px;font-size:15px;line-height:1.5}
+.way li{counter-increment:w;position:relative;padding-left:32px}
+.way li::before{content:counter(w);position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;background:var(--c);color:#fff;font:700 13px/22px var(--mono);text-align:center}
+.way .sg{display:inline-block;padding:0 7px 0 5px;border:1.5px solid var(--g);border-left-width:11px;border-radius:4px;background:#fff;line-height:1.4;white-space:nowrap}
