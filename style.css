@@ -685,3 +685,4 @@ dt.ki{display:grid;place-items:center start;color:#6B6F67}dt.ki i{width:19px;hei
 .pf span{display:inline-block;max-width:100%}
 .led tr.cl td,.led tr.cl td:not(.fw){opacity:.5}
 .led td.fw .pk{padding:0}
+.sn b small{margin-left:8px;font-size:13px;font-weight:600;color:var(--ember)}
