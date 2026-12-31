@@ -31,7 +31,7 @@ async function unlock(){
 }
 /* 圓圓自己的連結多帶一把鑰匙：保險、eSIM、預算、購物清單只有她看得到 */
 async function unlockMine(){ const p = (location.hash.match(/[#&]p=([\w-]{40,})/) || [])[1] || LS.get('stm-p'); if (!p) return; const b = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
-  try { const key = await crypto.subtle.importKey('raw',b(p+'='),'AES-GCM',false,['decrypt']), get = async n => { const e = await (await fetch('data/'+n+'.enc.json?v=134')).json(); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(e.iv)},key,b(e.ct)))) }; MINE = await get('mine'); MINE.pics = () => get('pics'); MINE.dec = get; LS.set('stm-p',p) } catch { MINE = null } }
+  try { const key = await crypto.subtle.importKey('raw',b(p+'='),'AES-GCM',false,['decrypt']), get = async n => { const e = await (await fetch('data/'+n+'.enc.json?v=135')).json(); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(e.iv)},key,b(e.ct)))) }; MINE = await get('mine'); MINE.pics = () => get('pics'); MINE.dec = get; LS.set('stm-p',p) } catch { MINE = null } }
 await unlock(); await unlockMine();
 /* ---------- 可拖動的雪地圖（MapLibre + OpenStreetMap） ---------- */
 const CAT = {air:['機場','#2A6E7C'],st:['車站','#1F5F8B'],eat:['吃','#C2502A'],see:['看','#3B7A4E'],spa:['泡湯','#A03E74'],stay:['住','#5B4A9C'],buy:['買','#A87400']};
@@ -494,7 +494,7 @@ function drawRec(){ return `<div class="rcs">${MINE ? '' : `<div class="rw"><spa
 function recAdd(k){ if (WHO < 0) { L.querySelector('.rw')?.classList.add('ask'); L.querySelector('.lb2').scrollTo({top:0,behavior:'smooth'}); return toast('先選加到誰的清單') } const r = REC.flatMap(q => q[1]).find(q => q[0]===k); if (recHas(r)) { SW = WHO; return drawShop() }
   SH.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),ok:0,what:r[1],who:[WHO],at:r[4].map(([d,s,n,ll]) => ({d,n,...(s ? {s} : {ll})})),note:r[5],pr:r[2],pn:r[3],g:'伴手禮',im:r[0],...(MINE ? {pv:1} : {}),u:Date.now(),d:1}); touchS(); drawShop(true); toast(`加進${M[WHO]}的清單了`,() => { SW = WHO; if (!L.hidden) drawShop() },'去看') }
 /* 圖用大家的鑰匙鎖著 */
-async function recPics(){ const k = LS.get('stm-k'); if (!k) return {}; const b = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0)); try { const e = await (await fetch('data/recs.enc.json?v=134')).json(), key = await crypto.subtle.importKey('raw',b(k+'='),'AES-GCM',false,['decrypt']); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(e.iv)},key,b(e.ct)))) } catch { return {} } }
+async function recPics(){ const k = LS.get('stm-k'); if (!k) return {}; const b = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0)); try { const e = await (await fetch('data/recs.enc.json?v=135')).json(), key = await crypto.subtle.importKey('raw',b(k+'='),'AES-GCM',false,['decrypt']); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(e.iv)},key,b(e.ct)))) } catch { return {} } }
 /* 買東西的預算：大大的放最上面。打勾還沒記帳的也先算進去 */
 function buyBox(i,l){ const B = BU[i], cap = B ? BC.reduce((t,c) => t+(B.v[c]||0),0) : 0, sp = BC.reduce((t,c) => t+spent(i,c),0), todo = costOf(l.filter(e => !e.ok)), left = cap-sp, w = v => cap ? Math.max(0,Math.min(100,v/cap*100)) : 0;
   return `<section class="bb"><div class="bn"><div><span>花了</span><b>${nt(sp)}</b></div><div class="lf${left < 0 ? ' ov' : ''}"><span>${left < 0 ? '超過' : '還能花'}</span>${cap ? `<b>${nt(Math.abs(left))}</b>` : ''}</div></div>${cap ? `<div class="br"><i style="width:${w(sp)}%"></i><u style="width:${Math.min(100-w(sp),w(todo))}%"></u></div>` : ''}<div class="bf2">${todo ? `<span><s></s>清單 ${nt(todo)}</span>` : '<span></span>'}<button type="button" data-bs="${i}" aria-label="改預算">${cap ? n0(cap) : '設定預算'}${ic('pen')}</button></div></section>${i===0 && MINE?.card ? `<p class="cd">${ic('card')}<b>${MINE.card[0]}</b><span>${MINE.card[1]}</span></p>` : ''}` }
@@ -507,7 +507,7 @@ const SKY = c => c===0 ? '晴' : c < 3 ? '多雲時晴' : c===3 ? '陰' : c < 50
 const ALLB = ['羽絨外套、雪靴'], WEAR = {
   '1229':[[['sendai'],['薄內搭＋帽T','長裙＋中厚光腿神器','羽絨外套、雪靴'],['護照、訂位代碼','日幣現金、信用卡、提款卡','西瓜卡','行動電源、充電線','圍巾、手套']]],
   '1230':[[['matsu','sendai'],['發熱衣＋帽T','短裙＋最厚光腿神器','羽絨外套、圍巾、雪靴','暖暖包 1'],['護照，退稅要用','西瓜卡、行動電源','折疊傘','大購物袋']]],
-  '1231':[[['zao','sendai'],['薄內搭＋發熱衣＋帽T','防風暖褲＋中厚光腿神器','羽絨外套、圍巾、毛帽、防水手套、雪靴','暖暖包 3'],['泡湯：毛巾、髮圈、¥100 硬幣 3 個','頭髮吹乾再上山','乾的襪子一雙','巴士票','西瓜卡、行動電源']]],
+  '1231':[[['zao','sendai'],['薄內搭＋發熱衣＋帽T','防風暖褲＋中厚光腿神器','羽絨外套、圍巾、毛帽、防水手套、雪靴','暖暖包 3'],['乾的襪子一雙','巴士票','西瓜卡、行動電源']]],
   '0101':[[['fox'],['發熱衣＋帽T，帽繩塞好','防風暖褲＋最厚光腿神器','羽絨外套、毛帽、手套、雪靴','不穿絲襪、不圍長圍巾，狐狸會咬','暖暖包 2'],['折疊傘','食物收好']],
           [['sendai'],['發熱衣＋帽T','長裙＋中厚光腿神器','羽絨外套、雪靴'],['護照，退稅要用','折疊傘、購物袋']]],
   '0102':[[['sendai','ao'],['發熱衣＋帽T','長裙＋最厚光腿神器','羽絨外套、圍巾、毛帽、雪靴','暖暖包 1'],['全部行李，11:00 前退房','西瓜卡先綁車票','護照，退稅要用']]],
@@ -522,7 +522,7 @@ const ALLB = ['羽絨外套、雪靴'], WEAR = {
 const COST = {
   '1229':[[['交通','機場 → 仙台',680,'S']]],
   '1230':[[['交通','仙台 ⇄ 鹽竈、松島',1000,'S',1],['門票','瑞巌寺',1000,'C'],['門票','福浦橋',200,'C'],['吃','酥酥可頌',500,'C',1],['吃','鯛魚燒',220,'C',1]]],
-  '1231':[[['交通','巴士 藏王溫泉 → 山形',1200,'C'],['交通','山形 → 仙台',1230,'S'],['門票','藏王纜車 夜間來回',4600,'K'],['門票','上湯共同浴場',300,'C']]],
+  '1231':[[['交通','巴士 藏王溫泉 → 山形',1200,'C'],['交通','高速巴士 山形 → 仙台',1100,'S'],['門票','藏王纜車來回',4600,'K']]],
   '0101':[[['交通','新幹線 仙台 ⇄ 白石藏王',3380,'K'],['交通','狐狸村巴士來回',2000,'C'],['門票','狐狸村',1500,'C']],[]],
   '0102':[[['交通','寄行李',800,'C'],['交通','計程車分攤',1200,'C',1],['門票','睡魔之家',620,'C']]],
   '0103':[[['交通','計程車分攤',1200,'C',1],['交通','新青森 → 弘前',680,'S'],['交通','燈籠列車＋回青森',1350,'C'],['門票','青森縣立美術館',400,'K'],['門票','弘前紅磚美術館',1000,'K']]],
