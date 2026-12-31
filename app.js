@@ -17,7 +17,7 @@ const ic = n => `<i><svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg></i
 document.querySelectorAll('i[data-i]').forEach(e => e.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${I[e.dataset.i]}</svg>`);
 const LS = { get(k){ try { return localStorage.getItem(k) } catch { return null } }, set(k,v){ try { localStorage.setItem(k,v) } catch {} } };
 
-const T = await (await fetch('data/trip.json?v=136')).json();
+const T = await (await fetch('data/trip.json?v=137')).json();
 let BK = null, MINE = null;
 async function unlock(){
   const k = (location.hash.match(/k=([\w-]{40,})/) || [])[1] || LS.get('stm-k'); if (!k) return;
@@ -31,7 +31,7 @@ async function unlock(){
 }
 /* 圓圓自己的連結多帶一把鑰匙：保險、eSIM、預算、購物清單只有她看得到 */
 async function unlockMine(){ const p = (location.hash.match(/[#&]p=([\w-]{40,})/) || [])[1] || LS.get('stm-p'); if (!p) return; const b = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
-  try { const key = await crypto.subtle.importKey('raw',b(p+'='),'AES-GCM',false,['decrypt']), get = async n => { const e = await (await fetch('data/'+n+'.enc.json?v=136')).json(); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(e.iv)},key,b(e.ct)))) }; MINE = await get('mine'); MINE.pics = () => get('pics'); MINE.dec = get; LS.set('stm-p',p) } catch { MINE = null } }
+  try { const key = await crypto.subtle.importKey('raw',b(p+'='),'AES-GCM',false,['decrypt']), get = async n => { const e = await (await fetch('data/'+n+'.enc.json?v=137')).json(); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(e.iv)},key,b(e.ct)))) }; MINE = await get('mine'); MINE.pics = () => get('pics'); MINE.dec = get; LS.set('stm-p',p) } catch { MINE = null } }
 await unlock(); await unlockMine();
 /* ---------- 可拖動的雪地圖（MapLibre + OpenStreetMap） ---------- */
 const CAT = {air:['機場','#2A6E7C'],st:['車站','#1F5F8B'],eat:['吃','#C2502A'],see:['看','#3B7A4E'],spa:['泡湯','#A03E74'],stay:['住','#5B4A9C'],buy:['買','#A87400']};
@@ -252,7 +252,7 @@ $('#pop').addEventListener('click', e => { if (e.target.id === 'pop' || e.target
 /* 還沒決定的那天：先看三個方案，選一個才看地圖 */
 const picking = () => st.d >= 0 && day().opt && st.c;
 function choose(){ const C = $('#choose'), on = !!picking(); C.hidden = !on; app.classList.toggle('choosing',on); if (!on) return;
-  C.innerHTML = `<p>${esc(day().d)}　還沒決定去哪</p>${day().parts.map((p,i) => `<button data-c="${i}"><b>${esc(p.ch[0])}</b>${p.ch.slice(1).map(x => `<span class="${/¥/.test(x) ? 'pr' : ''}">${esc(x)}</span>`).join('')}</button>`).join('')}`; C.scrollTop = 0 }
+  C.innerHTML = `<p>${esc(day().d)}　${esc(day().q||'還沒決定去哪')}</p>${day().parts.map((p,i) => `<button data-c="${i}"><b>${esc(p.ch[0])}</b>${p.ch.slice(1).map(x => `<span class="${/¥/.test(x) ? 'pr' : ''}">${esc(x)}</span>`).join('')}</button>`).join('')}`; C.scrollTop = 0 }
 $('#choose').onclick = e => { const b = e.target.closest('[data-c]'); if (b) go({d:st.d,p:+b.dataset.c,s:-1}) };
 function renderCard(){
   if (st.s < 0 || st.d < 0) { card.hidden = true; return }
@@ -278,7 +278,7 @@ function altCard(){
 }
 function chrome(){
   const all = st.d < 0; app.classList.toggle('all',all); $('#title').hidden = !all; $('#snapb').hidden = st.s >= 0; $('#pickLabel').textContent = all ? '全部' : day().d; $('#loc').hidden = all; const o0 = !all && st.s < 0 && part().stops[0], G = $('#from'); G.hidden = !(o0 && o0.far) || !!st.c; if (!G.hidden) { G.innerHTML = `<i>1</i><b>${esc(o0.name)}</b><em>${esc(o0.t)}${o0.cat==='stay' ? ' 出發' : ''}</em>`; G.onclick = () => go({d:st.d,p:st.p,s:0}) }
-  const ps = all || day().parts.length < 2 || day().opt ? [] : day().parts; $('#parts').innerHTML = !all && day().opt && !st.c ? `<button data-back><span>‹ 換一個</span></button><b>${esc(part().name)}</b>` : ps.map((p,i) => `<button data-p="${i}" aria-current="${i===st.p}"><span>${esc(p.name)}</span></button>`).join('');
+  const ps = all || day().parts.length < 2 || day().opt ? [] : day().parts; $('#parts').innerHTML = !all && day().opt && !st.c ? `<button data-back><span>‹ ${esc(day().bk||'換一個')}</span></button><b>${esc(part().name)}</b>` : ps.map((p,i) => `<button data-p="${i}" aria-current="${i===st.p}"><span>${esc(p.name)}</span></button>`).join('');
   $('#days').innerHTML = `<button class="all" data-d="-1" aria-current="${all}">全部</button>` + T.days.map((d,i) => `<button data-d="${i}" aria-current="${i===st.d}"><em>${d.d}</em><u>${d.w}</u>${esc(d.name)}</button>`).join('');
 }
 function render(fly = true){ if (nav) return; settle(); $('#pop').hidden = true; renderCard(); chrome(); choose(); $('#stage').hidden = st.d >= 0; if (st.d < 0) overview(); else showDay(fly).catch(e => { console.error(e); toast('地圖載不出來，檢查一下網路') }); $('#loc').style.bottom = card.hidden ? '' : (app.clientHeight-card.offsetTop+12)+'px' }
@@ -494,7 +494,7 @@ function drawRec(){ return `<div class="rcs">${MINE ? '' : `<div class="rw"><spa
 function recAdd(k){ if (WHO < 0) { L.querySelector('.rw')?.classList.add('ask'); L.querySelector('.lb2').scrollTo({top:0,behavior:'smooth'}); return toast('先選加到誰的清單') } const r = REC.flatMap(q => q[1]).find(q => q[0]===k); if (recHas(r)) { SW = WHO; return drawShop() }
   SH.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),ok:0,what:r[1],who:[WHO],at:r[4].map(([d,s,n,ll]) => ({d,n,...(s ? {s} : {ll})})),note:r[5],pr:r[2],pn:r[3],g:'伴手禮',im:r[0],...(MINE ? {pv:1} : {}),u:Date.now(),d:1}); touchS(); drawShop(true); toast(`加進${M[WHO]}的清單了`,() => { SW = WHO; if (!L.hidden) drawShop() },'去看') }
 /* 圖用大家的鑰匙鎖著 */
-async function recPics(){ const k = LS.get('stm-k'); if (!k) return {}; const b = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0)); try { const e = await (await fetch('data/recs.enc.json?v=136')).json(), key = await crypto.subtle.importKey('raw',b(k+'='),'AES-GCM',false,['decrypt']); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(e.iv)},key,b(e.ct)))) } catch { return {} } }
+async function recPics(){ const k = LS.get('stm-k'); if (!k) return {}; const b = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0)); try { const e = await (await fetch('data/recs.enc.json?v=137')).json(), key = await crypto.subtle.importKey('raw',b(k+'='),'AES-GCM',false,['decrypt']); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(e.iv)},key,b(e.ct)))) } catch { return {} } }
 /* 買東西的預算：大大的放最上面。打勾還沒記帳的也先算進去 */
 function buyBox(i,l){ const B = BU[i], cap = B ? BC.reduce((t,c) => t+(B.v[c]||0),0) : 0, sp = BC.reduce((t,c) => t+spent(i,c),0), todo = costOf(l.filter(e => !e.ok)), left = cap-sp, w = v => cap ? Math.max(0,Math.min(100,v/cap*100)) : 0;
   return `<section class="bb"><div class="bn"><div><span>花了</span><b>${nt(sp)}</b></div><div class="lf${left < 0 ? ' ov' : ''}"><span>${left < 0 ? '超過' : '還能花'}</span>${cap ? `<b>${nt(Math.abs(left))}</b>` : ''}</div></div>${cap ? `<div class="br"><i style="width:${w(sp)}%"></i><u style="width:${Math.min(100-w(sp),w(todo))}%"></u></div>` : ''}<div class="bf2">${todo ? `<span><s></s>清單 ${nt(todo)}</span>` : '<span></span>'}<button type="button" data-bs="${i}" aria-label="改預算">${cap ? n0(cap) : '設定預算'}${ic('pen')}</button></div></section>${i===0 && MINE?.card ? `<p class="cd">${ic('card')}<b>${MINE.card[0]}</b><span>${MINE.card[1]}</span></p>` : ''}` }
@@ -522,7 +522,7 @@ const ALLB = ['羽絨外套、雪靴'], WEAR = {
 const COST = {
   '1229':[[['交通','機場 → 仙台',680,'S']]],
   '1230':[[['交通','仙台 ⇄ 鹽竈、松島',1000,'S',1],['門票','瑞巌寺',1000,'C'],['門票','福浦橋',200,'C'],['吃','酥酥可頌',500,'C',1],['吃','鯛魚燒',220,'C',1]]],
-  '1231':[[['交通','巴士 藏王溫泉 → 山形',1200,'C'],['交通','高速巴士 山形 → 仙台',1100,'S'],['門票','藏王纜車來回',4600,'K']]],
+  '1231':[[['交通','巴士 藏王溫泉 → 山形',1200,'C'],['交通','高速巴士 山形 → 仙台',1100,'S'],['門票','藏王纜車來回',4600,'K']],[['交通','巴士 藏王溫泉 → 山形',1200,'C'],['交通','高速巴士 山形 → 仙台',1100,'S'],['門票','藏王纜車來回',4600,'K']],[['交通','巴士 藏王溫泉 → 山形',1200,'C'],['交通','高速巴士 山形 → 仙台',1100,'S'],['門票','中央纜車來回',2400,'C',1]]],
   '0101':[[['交通','新幹線 仙台 ⇄ 白石藏王',3380,'K'],['交通','狐狸村巴士來回',2000,'C'],['門票','狐狸村',1500,'C']],[]],
   '0102':[[['交通','寄行李',800,'C'],['交通','計程車分攤',1200,'C',1],['門票','睡魔之家',620,'C']]],
   '0103':[[['交通','計程車分攤',1200,'C',1],['交通','新青森 → 弘前',680,'S'],['交通','燈籠列車＋回青森',1350,'C'],['門票','青森縣立美術館',400,'K'],['門票','弘前紅磚美術館',1000,'K']]],
@@ -546,7 +546,7 @@ function wxRows(id,x){ return x[0].map(k => { const w = WF.d[id]?.[k]; return w 
 const wList = (h,n,l) => `<div><h4 aria-label="${h}">${ic(n)}</h4><ul>${l.map(t => `<li>${hl(t)}</li>`).join('')}</ul></div>`;
 const wBox = (id,x) => `${wxRows(id,x)}<div class="wg">${wList('穿','shirt',x[1])}${wList('帶','bag',x[2])}</div>`;
 /* 每天第一站下面的那張 */
-function dayBox(o){ const d = day(), i = d.opt ? st.p : 0; return d.parts[i]?.stops[0]===o && (d.opt || st.p===0) && WEAR[d.id] ? `<section class="dw">${wBox(d.id,WEAR[d.id][i] || WEAR[d.id][0])}</section>` : '' }
+function dayBox(o){ const d = day(), i = d.opt ? st.p : 0; return d.parts[i]?.stops[0]===o && (d.opt || st.p===0) && !o.nw && WEAR[d.id] ? `<section class="dw">${wBox(d.id,WEAR[d.id][i] || WEAR[d.id][0])}</section>` : '' }
 async function wxGet(){ if (Date.now()-WF.t < 36e5) return; const K = Object.keys(WP); try { const j = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${K.map(k => WP[k][1])}&longitude=${K.map(k => WP[k][2])}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&timezone=Asia%2FTokyo&forecast_days=11&wind_speed_unit=ms`)).json(), d = JSON.parse(JSON.stringify(WF.d)); T.days.forEach(q => { const n = j[0].daily.time.indexOf(dT(q.id)); if (n < 0) return; const ks = new Set(WEAR[q.id].flatMap(x => x[0])); d[q.id] = Object.fromEntries([...ks].map(k => { const D = j[K.indexOf(k)].daily; return [k,[Math.round(D.temperature_2m_max[n]),Math.round(D.temperature_2m_min[n]),D.weather_code[n],D.precipitation_probability_max[n] ?? 0,Math.round(D.wind_speed_10m_max[n])]] })) });
   WF = {t:Date.now(),d}; LS.set('stm-wx',JSON.stringify(WF)); if (!L.hidden && VW==='prep') drawPrep(); else if (L.hidden && !nav && st.s===0 && !card.hidden) renderCard() } catch {} }
 let WD = -1, WO = 0;
@@ -617,4 +617,4 @@ try { const cur = (document.querySelector('script[src*="app.js"]').src.match(/v=
   if (nw && +nw > +cur && !location.search.includes('v='+nw)) location.replace(location.pathname + '?v=' + nw + location.hash) } catch {}
 })();
 /* 有新版就自己重新載入 */
-{ const up = async () => { try { if (document.hidden || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return; const h = await (await fetch('index.html?t=' + Date.now(), {cache:'no-store'})).text(), n = +(h.match(/app\.js\?v=(\d+)/) || [])[1]; if (n > 136 && !location.search.includes('v=' + n)) location.replace(location.pathname + '?v=' + n + location.hash) } catch {} }; document.addEventListener('visibilitychange', up); addEventListener('pageshow', up); setInterval(up, 3e5) }
+{ const up = async () => { try { if (document.hidden || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return; const h = await (await fetch('index.html?t=' + Date.now(), {cache:'no-store'})).text(), n = +(h.match(/app\.js\?v=(\d+)/) || [])[1]; if (n > 137 && !location.search.includes('v=' + n)) location.replace(location.pathname + '?v=' + n + location.hash) } catch {} }; document.addEventListener('visibilitychange', up); addEventListener('pageshow', up); setInterval(up, 3e5) }
