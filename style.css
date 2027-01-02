@@ -689,3 +689,5 @@ dt.ki{display:grid;place-items:center start;color:#6B6F67}dt.ki i{width:19px;hei
 form.add input[type=date]{display:flex;align-items:center;text-align:left;line-height:normal}
 form.add input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 .mp h5{display:flex;justify-content:space-between;align-items:baseline;margin:16px 0 0;padding-bottom:6px;border-bottom:.8px solid var(--line);font-size:13.5px;font-weight:600;color:var(--grey)}.mp h5 b{font:600 13.5px var(--mono);color:var(--ink)}
+.card .no,.card h2 .pf .no{color:#C4281C;font-weight:700}
+.sts{grid-column:1/-1;margin-top:8px;border-top:.8px solid var(--line)}.sts div{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:9px 0;border-bottom:.8px solid var(--line)}.sts div:last-child{border-bottom:0}.sts b{font-size:15px;font-weight:600}.sts span{font:500 13px var(--mono);color:var(--grey);overflow-wrap:anywhere}.sts em{font:600 15px var(--mono);font-style:normal;color:var(--ink);white-space:nowrap}
