@@ -17,13 +17,13 @@ const ic = n => `<i><svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg></i
 document.querySelectorAll('i[data-i]').forEach(e => e.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${I[e.dataset.i]}</svg>`);
 const LS = { get(k){ try { return localStorage.getItem(k) } catch { return null } }, set(k,v){ try { localStorage.setItem(k,v) } catch {} } };
 
-const T = await (await fetch('data/trip.json?v=156')).json();
+const T = await (await fetch('data/trip.json?v=157')).json();
 let BK = null, MINE = null;
 async function unlock(){
   const k = (location.hash.match(/k=([\w-]{40,})/) || [])[1] || LS.get('stm-k'); if (!k) return;
   try {
     const b = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
-    const e = await (await fetch('data/bookings.enc.json?v=156')).json();
+    const e = await (await fetch('data/bookings.enc.json?v=157')).json();
     const key = await crypto.subtle.importKey('raw', b(k + '='), 'AES-GCM', false, ['decrypt']);
     BK = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:b(e.iv)}, key, b(e.ct))));
     const x = BK.find(b => b._); if (x) { BK._sync = x.sync; BK._seed = x.seed } LS.set('stm-k', k);
@@ -31,7 +31,7 @@ async function unlock(){
 }
 /* 圓圓自己的連結多帶一把鑰匙：保險、eSIM、預算、購物清單只有她看得到 */
 async function unlockMine(){ const p = (location.hash.match(/[#&]p=([\w-]{40,})/) || [])[1] || LS.get('stm-p'); if (!p) return; const b = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
-  try { const key = await crypto.subtle.importKey('raw',b(p+'='),'AES-GCM',false,['decrypt']), get = async n => { const e = await (await fetch('data/'+n+'.enc.json?v=156')).json(); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(e.iv)},key,b(e.ct)))) }; MINE = await get('mine'); MINE.pics = () => get('pics'); MINE.dec = get; LS.set('stm-p',p) } catch { MINE = null } }
+  try { const key = await crypto.subtle.importKey('raw',b(p+'='),'AES-GCM',false,['decrypt']), get = async n => { const e = await (await fetch('data/'+n+'.enc.json?v=157')).json(); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(e.iv)},key,b(e.ct)))) }; MINE = await get('mine'); MINE.pics = () => get('pics'); MINE.dec = get; LS.set('stm-p',p) } catch { MINE = null } }
 await unlock(); await unlockMine();
 /* ---------- 可拖動的雪地圖（MapLibre + OpenStreetMap） ---------- */
 const CAT = {air:['機場','#2A6E7C'],st:['車站','#1F5F8B'],eat:['吃','#C2502A'],see:['看','#3B7A4E'],spa:['泡湯','#A03E74'],stay:['住','#5B4A9C'],buy:['買','#A87400']};
@@ -495,7 +495,7 @@ function drawRec(){ return `<div class="rcs">${MINE ? '' : `<div class="rw"><spa
 function recAdd(k){ if (WHO < 0) { L.querySelector('.rw')?.classList.add('ask'); L.querySelector('.lb2').scrollTo({top:0,behavior:'smooth'}); return toast('先選加到誰的清單') } const r = REC.flatMap(q => q[1]).find(q => q[0]===k); if (recHas(r)) { SW = WHO; return drawShop() }
   SH.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),ok:0,what:r[1],who:[WHO],at:r[4].map(([d,s,n,ll]) => ({d,n,...(s ? {s} : {ll})})),note:r[5],pr:r[2],pn:r[3],g:'伴手禮',im:r[0],...(MINE ? {pv:1} : {}),u:Date.now(),d:1}); touchS(); drawShop(true); toast(`加進${M[WHO]}的清單了`,() => { SW = WHO; if (!L.hidden) drawShop() },'去看') }
 /* 圖用大家的鑰匙鎖著 */
-async function recPics(){ const k = LS.get('stm-k'); if (!k) return {}; const b = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0)); try { const e = await (await fetch('data/recs.enc.json?v=156')).json(), key = await crypto.subtle.importKey('raw',b(k+'='),'AES-GCM',false,['decrypt']); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(e.iv)},key,b(e.ct)))) } catch { return {} } }
+async function recPics(){ const k = LS.get('stm-k'); if (!k) return {}; const b = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0)); try { const e = await (await fetch('data/recs.enc.json?v=157')).json(), key = await crypto.subtle.importKey('raw',b(k+'='),'AES-GCM',false,['decrypt']); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(e.iv)},key,b(e.ct)))) } catch { return {} } }
 /* 買東西的預算：大大的放最上面。打勾還沒記帳的也先算進去 */
 function buyBox(i,l){ const B = BU[i], cap = B ? BC.reduce((t,c) => t+(B.v[c]||0),0) : 0, sp = BC.reduce((t,c) => t+spent(i,c),0), todo = costOf(l.filter(e => !e.ok)), left = cap-sp, w = v => cap ? Math.max(0,Math.min(100,v/cap*100)) : 0;
   return `<section class="bb"><div class="bn"><div><span>花了</span><b>${nt(sp)}</b></div><div class="lf${left < 0 ? ' ov' : ''}"><span>${left < 0 ? '超過' : '還能花'}</span>${cap ? `<b>${nt(Math.abs(left))}</b>` : ''}</div></div>${cap ? `<div class="br"><i style="width:${w(sp)}%"></i><u style="width:${Math.min(100-w(sp),w(todo))}%"></u></div>` : ''}<div class="bf2">${todo ? `<span><s></s>清單 ${nt(todo)}</span>` : '<span></span>'}<button type="button" data-bs="${i}" aria-label="改預算">${cap ? n0(cap) : '設定預算'}${ic('pen')}</button></div></section>${i===0 && MINE?.card ? `<p class="cd">${ic('card')}<b>${MINE.card[0]}</b><span>${MINE.card[1]}</span></p>` : ''}` }
@@ -524,8 +524,8 @@ const COST = {
   '1231':[[['交通','巴士 藏王溫泉 → 山形',1200,'C'],['交通','高速巴士 山形 → 仙台',1100,'S'],['門票','藏王纜車來回',4600,'K'],['吃','山頂餐廳',1500,'C',1]],[['交通','巴士 藏王溫泉 → 山形',1200,'C'],['交通','高速巴士 山形 → 仙台',1100,'S'],['門票','藏王纜車來回',4600,'K']],[['交通','巴士 藏王溫泉 → 山形',1200,'C'],['交通','高速巴士 山形 → 仙台',1100,'S'],['門票','中央纜車來回',2400,'C',1]]],
   '0101':[[['交通','新幹線 仙台 ⇄ 白石藏王',3380,'K'],['交通','狐狸村巴士來回',2000,'C'],['門票','狐狸村',1500,'C']],[]],
   '0102':[[['交通','計程車到飯店',1050,'C',1]]],
-  '0103':[[['交通','計程車分攤',880,'C',1],['交通','巴士 青森站 ⇄ 美術館',560,'S'],['門票','睡魔之家',620,'C'],['門票','青森縣立美術館',400,'K'],['吃','A-FACTORY 午餐',1500,'K',1]]],
-  '0104':[[['交通','計程車分攤',1860,'C',1],['交通','青森 ⇄ 弘前',1440,'S'],['交通','弘前循環巴士',180,'S'],['門票','弘前紅磚美術館',1000,'K']]],
+  '0103':[[['交通','市營巴士一日券',500,'S'],['門票','青森縣立美術館',400,'K'],['吃','美術館咖啡廳午餐',1500,'K',1],['吃','蘋果派',500,'K',1],['門票','睡魔之家',620,'C']]],
+  '0104':[[['交通','巴士 飯店 ⇄ 青森站',340,'S'],['交通','計程車分攤',760,'C',1],['交通','青森 ⇄ 弘前',1440,'S'],['交通','弘前循環巴士',180,'S'],['門票','弘前紅磚美術館',1000,'K']]],
   '0105':[[['交通','計程車分攤',1050,'C',1],['交通','巴士到水沢溫泉',500,'C'],['吃','蹦蹦舍冷麵',1500,'K',1]]],
   '0106':[[['交通','巴士到田沢湖畔',390,'C'],['交通','湖一周巴士',1500,'C',1],['交通','新幹線 田沢湖 ⇄ 角館',3640,'K'],['交通','末班巴士',500,'C'],['門票','青柳家',500,'C']]],
   '0107':[[['交通','巴士到田沢湖站',500,'C'],['交通','仙台 → 機場',680,'S']]]}, PM = {S:['西瓜卡','suica'],C:['現金','yen'],K:['信用卡','card']};
@@ -566,7 +566,7 @@ const TODO = [['gem','1231','辦 Gemini 學生方案 NT$160','https://gemini.goo
   ['checkin','1229','虎航線上報到','https://www.tigerairtw.com/'],['vjw','1229','填 Visit Japan Web','https://www.vjw.digital.go.jp/'],['atm','1229','開通海外提款'],['topup','1229','西瓜卡儲值 ¥3,000'],['dorm','1229','Dormy 櫃台付升級費、住宿稅'],
   ...(MINE?.todo || []),
   ['zao','1231','看藏王有沒有點燈','https://zaoropeway.co.jp/winter/juhyo.php'],['d0101','1231','選 1/1 狐狸村或仙台','0101'],['zen','0101','請櫃台訂 1/7 牛舌'],
-  ['koro','0102','訂 1/3 晚餐','https://www.hotpepper.jp/strJ004613087/'],['jop','0103','訂 1/4 晚餐','https://autoreserve.com/ja/restaurants/ZajafR7ArmgDqRSN8J8j'],['jr4','0104','8:30 看往弘前的火車有沒有停駛','https://traininfo.jreast.co.jp/train_info/tohoku.aspx'],['komachi','0105','買 1/6 來回車票 ¥3,640','https://www.eki-net.com/']];
+  ['koro','0103','訂今天 18:00 的關東煮','https://www.hotpepper.jp/strJ004613087/'],['jop','0103','訂 1/4 晚餐','https://autoreserve.com/ja/restaurants/ZajafR7ArmgDqRSN8J8j'],['jr4','0104','8:30 看往弘前的火車有沒有停駛','https://traininfo.jreast.co.jp/train_info/tohoku.aspx'],['komachi','0105','買 1/6 來回車票 ¥3,640','https://www.eki-net.com/']];
 let TD = J('stm-todo',{}); const dueK = x => (x[1] < '0600' ? '1' : '0')+x[1], dueT = d => `${+d.slice(0,2)}/${+d.slice(2)}`;
 function drawTodo(stay){ const y = L.querySelector('.lb2')?.scrollTop || 0, S = TODO.map((x,i) => [x,i]).sort((a,b) => (b[0][0]==='gem')-(a[0][0]==='gem') || dueK(a[0]).localeCompare(dueK(b[0])) || a[1]-b[1]).map(q => q[0]), lf = S.filter(x => !TD[x[0]]), ok = S.filter(x => TD[x[0]]), ml = T.days.flatMap(d => d.opt ? [] : stopsOf(d.id).filter(o => o.alts && EAT[o.id]==null).map(o => [d,o]));
   const row = x => { const l = x[3], in_ = `<b>${esc(x[2])}</b><em>${dueT(x[1])}</em>${l ? ic('go') : ''}`; return `<div class="sr td${TD[x[0]] ? ' ok' : ''}${x[0]==='gem' ? ' hot' : ''}"><button class="ck" type="button" data-td="${x[0]}" aria-pressed="${!!TD[x[0]]}" aria-label="${esc(x[2])}${TD[x[0]] ? '做完了' : '還沒做'}"><i class="bx"></i></button>${!l ? `<div class="tx">${in_}</div>` : l==='tip' ? `<button class="tx" type="button" data-tip>${in_}</button>` : /^h/.test(l) ? `<a class="tx" href="${l}" target="_blank" rel="noopener">${in_}</a>` : `<button class="tx" type="button" data-tgo="${l}">${in_}</button>`}</div>` }, box = l => `<div class="sp">${l.map(row).join('')}</div>`;
@@ -614,4 +614,4 @@ try { const cur = (document.querySelector('script[src*="app.js"]').src.match(/v=
   if (nw && +nw > +cur && !location.search.includes('v='+nw)) location.replace(location.pathname + '?v=' + nw + location.hash) } catch {}
 })();
 /* 有新版就自己重新載入 */
-{ const up = async () => { try { if (document.hidden || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return; const h = await (await fetch('index.html?t=' + Date.now(), {cache:'no-store'})).text(), n = +(h.match(/app\.js\?v=(\d+)/) || [])[1]; if (n > 156 && !location.search.includes('v=' + n)) location.replace(location.pathname + '?v=' + n + location.hash) } catch {} }; document.addEventListener('visibilitychange', up); addEventListener('pageshow', up); setInterval(up, 3e5) }
+{ const up = async () => { try { if (document.hidden || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return; const h = await (await fetch('index.html?t=' + Date.now(), {cache:'no-store'})).text(), n = +(h.match(/app\.js\?v=(\d+)/) || [])[1]; if (n > 157 && !location.search.includes('v=' + n)) location.replace(location.pathname + '?v=' + n + location.hash) } catch {} }; document.addEventListener('visibilitychange', up); addEventListener('pageshow', up); setInterval(up, 3e5) }
