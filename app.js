@@ -17,13 +17,13 @@ const ic = n => `<i><svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg></i
 document.querySelectorAll('i[data-i]').forEach(e => e.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${I[e.dataset.i]}</svg>`);
 const LS = { get(k){ try { return localStorage.getItem(k) } catch { return null } }, set(k,v){ try { localStorage.setItem(k,v) } catch {} } };
 
-const T = await (await fetch('data/trip.json?v=155')).json();
+const T = await (await fetch('data/trip.json?v=156')).json();
 let BK = null, MINE = null;
 async function unlock(){
   const k = (location.hash.match(/k=([\w-]{40,})/) || [])[1] || LS.get('stm-k'); if (!k) return;
   try {
     const b = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
-    const e = await (await fetch('data/bookings.enc.json?v=155')).json();
+    const e = await (await fetch('data/bookings.enc.json?v=156')).json();
     const key = await crypto.subtle.importKey('raw', b(k + '='), 'AES-GCM', false, ['decrypt']);
     BK = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:b(e.iv)}, key, b(e.ct))));
     const x = BK.find(b => b._); if (x) { BK._sync = x.sync; BK._seed = x.seed } LS.set('stm-k', k);
@@ -31,7 +31,7 @@ async function unlock(){
 }
 /* 圓圓自己的連結多帶一把鑰匙：保險、eSIM、預算、購物清單只有她看得到 */
 async function unlockMine(){ const p = (location.hash.match(/[#&]p=([\w-]{40,})/) || [])[1] || LS.get('stm-p'); if (!p) return; const b = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
-  try { const key = await crypto.subtle.importKey('raw',b(p+'='),'AES-GCM',false,['decrypt']), get = async n => { const e = await (await fetch('data/'+n+'.enc.json?v=155')).json(); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(e.iv)},key,b(e.ct)))) }; MINE = await get('mine'); MINE.pics = () => get('pics'); MINE.dec = get; LS.set('stm-p',p) } catch { MINE = null } }
+  try { const key = await crypto.subtle.importKey('raw',b(p+'='),'AES-GCM',false,['decrypt']), get = async n => { const e = await (await fetch('data/'+n+'.enc.json?v=156')).json(); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(e.iv)},key,b(e.ct)))) }; MINE = await get('mine'); MINE.pics = () => get('pics'); MINE.dec = get; LS.set('stm-p',p) } catch { MINE = null } }
 await unlock(); await unlockMine();
 /* ---------- 可拖動的雪地圖（MapLibre + OpenStreetMap） ---------- */
 const CAT = {air:['機場','#2A6E7C'],st:['車站','#1F5F8B'],eat:['吃','#C2502A'],see:['看','#3B7A4E'],spa:['泡湯','#A03E74'],stay:['住','#5B4A9C'],buy:['買','#A87400']};
@@ -234,7 +234,7 @@ over.onclick = e => { if (!$('#days').hidden) return menu(false); const l = e.ta
 const hl = t => esc(t).replace(/((?:\d+(?:・| 或 |、|–))?\d+ ?號(?:月台|站牌))/g,'<b class="no">$1</b>').replace(/(はやぶさ ?\d+|こまち ?\d+|あすなろ號)/g,'<b class="tn">$1</b>').replace(/(¥[\d,]+)/g,'<b class="pr">$1</b>').replace(/(\d{1,2}:\d{2})/g,'<b class="tm">$1</b>').replace(/(只收現金|帶現金)/g,'<b class="cash">$1</b>');
 const KI = {'價錢':'coin','開放':'clock','付款':'card','離開':'exit','退房':'exit','早餐':'cup','宵夜':'cup','退稅':'back','行李':'bag','要帶':'bag','點燈':'clock','大浴場':'spa','點什麼':'fork','推':'up','不推':'dn','先確認':'warn'};
 const way = x => `<ol class="way">${x.map(t => `<li>${hl(t).replace(/\{(#\w+)\|([^}]+)\}/g,'<b class="sg" style="--g:$1">$2</b>')}</li>`).join('')}</ol>`;
-const rows = n => n.map(([k,x]) => Array.isArray(x) ? way(x) : `<dt${KI[k] ? ` class="ki" aria-label="${k}"` : ''}>${KI[k] ? ic(KI[k]) : esc(k)}</dt><dd>${hl(x)}</dd>`).join('');
+const rows = n => n.map(([k,x]) => Array.isArray(x) ? (k === '走法' ? '' : `<h4 class="opth">${k.split('｜').map(t => `<span${/\d ?號(月台|站牌)/.test(t) ? ' class="no"' : ''}>${esc(t)}</span>`).join('｜')}</h4>`)+way(x) : `<dt${KI[k] ? ` class="ki" aria-label="${k}"` : ''}>${KI[k] ? ic(KI[k]) : esc(k)}</dt><dd>${hl(x)}</dd>`).join('');
 const bkRows = ids => ids.map(i => { const b = BK[i]; return b ? `<div class="t">${esc(b.title === stop().name ? '訂房' : b.title)}</div>` + b.rows.map(([k,x]) => `<dt>${esc(k)}</dt><dd>${esc(x)}</dd>`).join('') + (b.p ? `<div class="sts">${b.p.map(([n,c,s]) => `<div><b>${esc(n)}</b><span>${esc(c)}</span><em>${esc(s)}</em></div>`).join('')}</div>` : '') : '' }).join('');
 const sv = (p,h) => `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p[0]},${p[1]}${h != null ? '&heading='+h : ''}`;
 const isT = t => /^\d{1,2}:\d\d$/.test(t), mins = t => { const [h,m] = t.replace(/^約 ?/,'').split(':').map(Number); return h*60+m };
@@ -495,7 +495,7 @@ function drawRec(){ return `<div class="rcs">${MINE ? '' : `<div class="rw"><spa
 function recAdd(k){ if (WHO < 0) { L.querySelector('.rw')?.classList.add('ask'); L.querySelector('.lb2').scrollTo({top:0,behavior:'smooth'}); return toast('先選加到誰的清單') } const r = REC.flatMap(q => q[1]).find(q => q[0]===k); if (recHas(r)) { SW = WHO; return drawShop() }
   SH.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),ok:0,what:r[1],who:[WHO],at:r[4].map(([d,s,n,ll]) => ({d,n,...(s ? {s} : {ll})})),note:r[5],pr:r[2],pn:r[3],g:'伴手禮',im:r[0],...(MINE ? {pv:1} : {}),u:Date.now(),d:1}); touchS(); drawShop(true); toast(`加進${M[WHO]}的清單了`,() => { SW = WHO; if (!L.hidden) drawShop() },'去看') }
 /* 圖用大家的鑰匙鎖著 */
-async function recPics(){ const k = LS.get('stm-k'); if (!k) return {}; const b = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0)); try { const e = await (await fetch('data/recs.enc.json?v=155')).json(), key = await crypto.subtle.importKey('raw',b(k+'='),'AES-GCM',false,['decrypt']); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(e.iv)},key,b(e.ct)))) } catch { return {} } }
+async function recPics(){ const k = LS.get('stm-k'); if (!k) return {}; const b = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0)); try { const e = await (await fetch('data/recs.enc.json?v=156')).json(), key = await crypto.subtle.importKey('raw',b(k+'='),'AES-GCM',false,['decrypt']); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(e.iv)},key,b(e.ct)))) } catch { return {} } }
 /* 買東西的預算：大大的放最上面。打勾還沒記帳的也先算進去 */
 function buyBox(i,l){ const B = BU[i], cap = B ? BC.reduce((t,c) => t+(B.v[c]||0),0) : 0, sp = BC.reduce((t,c) => t+spent(i,c),0), todo = costOf(l.filter(e => !e.ok)), left = cap-sp, w = v => cap ? Math.max(0,Math.min(100,v/cap*100)) : 0;
   return `<section class="bb"><div class="bn"><div><span>花了</span><b>${nt(sp)}</b></div><div class="lf${left < 0 ? ' ov' : ''}"><span>${left < 0 ? '超過' : '還能花'}</span>${cap ? `<b>${nt(Math.abs(left))}</b>` : ''}</div></div>${cap ? `<div class="br"><i style="width:${w(sp)}%"></i><u style="width:${Math.min(100-w(sp),w(todo))}%"></u></div>` : ''}<div class="bf2">${todo ? `<span><s></s>清單 ${nt(todo)}</span>` : '<span></span>'}<button type="button" data-bs="${i}" aria-label="改預算">${cap ? n0(cap) : '設定預算'}${ic('pen')}</button></div></section>${i===0 && MINE?.card ? `<p class="cd">${ic('card')}<b>${MINE.card[0]}</b><span>${MINE.card[1]}</span></p>` : ''}` }
@@ -614,4 +614,4 @@ try { const cur = (document.querySelector('script[src*="app.js"]').src.match(/v=
   if (nw && +nw > +cur && !location.search.includes('v='+nw)) location.replace(location.pathname + '?v=' + nw + location.hash) } catch {}
 })();
 /* 有新版就自己重新載入 */
-{ const up = async () => { try { if (document.hidden || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return; const h = await (await fetch('index.html?t=' + Date.now(), {cache:'no-store'})).text(), n = +(h.match(/app\.js\?v=(\d+)/) || [])[1]; if (n > 155 && !location.search.includes('v=' + n)) location.replace(location.pathname + '?v=' + n + location.hash) } catch {} }; document.addEventListener('visibilitychange', up); addEventListener('pageshow', up); setInterval(up, 3e5) }
+{ const up = async () => { try { if (document.hidden || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return; const h = await (await fetch('index.html?t=' + Date.now(), {cache:'no-store'})).text(), n = +(h.match(/app\.js\?v=(\d+)/) || [])[1]; if (n > 156 && !location.search.includes('v=' + n)) location.replace(location.pathname + '?v=' + n + location.hash) } catch {} }; document.addEventListener('visibilitychange', up); addEventListener('pageshow', up); setInterval(up, 3e5) }
