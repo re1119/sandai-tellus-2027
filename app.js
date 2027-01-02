@@ -17,13 +17,13 @@ const ic = n => `<i><svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg></i
 document.querySelectorAll('i[data-i]').forEach(e => e.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${I[e.dataset.i]}</svg>`);
 const LS = { get(k){ try { return localStorage.getItem(k) } catch { return null } }, set(k,v){ try { localStorage.setItem(k,v) } catch {} } };
 
-const T = await (await fetch('data/trip.json?v=154')).json();
+const T = await (await fetch('data/trip.json?v=155')).json();
 let BK = null, MINE = null;
 async function unlock(){
   const k = (location.hash.match(/k=([\w-]{40,})/) || [])[1] || LS.get('stm-k'); if (!k) return;
   try {
     const b = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
-    const e = await (await fetch('data/bookings.enc.json?v=154')).json();
+    const e = await (await fetch('data/bookings.enc.json?v=155')).json();
     const key = await crypto.subtle.importKey('raw', b(k + '='), 'AES-GCM', false, ['decrypt']);
     BK = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:b(e.iv)}, key, b(e.ct))));
     const x = BK.find(b => b._); if (x) { BK._sync = x.sync; BK._seed = x.seed } LS.set('stm-k', k);
@@ -31,7 +31,7 @@ async function unlock(){
 }
 /* 圓圓自己的連結多帶一把鑰匙：保險、eSIM、預算、購物清單只有她看得到 */
 async function unlockMine(){ const p = (location.hash.match(/[#&]p=([\w-]{40,})/) || [])[1] || LS.get('stm-p'); if (!p) return; const b = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
-  try { const key = await crypto.subtle.importKey('raw',b(p+'='),'AES-GCM',false,['decrypt']), get = async n => { const e = await (await fetch('data/'+n+'.enc.json?v=154')).json(); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(e.iv)},key,b(e.ct)))) }; MINE = await get('mine'); MINE.pics = () => get('pics'); MINE.dec = get; LS.set('stm-p',p) } catch { MINE = null } }
+  try { const key = await crypto.subtle.importKey('raw',b(p+'='),'AES-GCM',false,['decrypt']), get = async n => { const e = await (await fetch('data/'+n+'.enc.json?v=155')).json(); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(e.iv)},key,b(e.ct)))) }; MINE = await get('mine'); MINE.pics = () => get('pics'); MINE.dec = get; LS.set('stm-p',p) } catch { MINE = null } }
 await unlock(); await unlockMine();
 /* ---------- 可拖動的雪地圖（MapLibre + OpenStreetMap） ---------- */
 const CAT = {air:['機場','#2A6E7C'],st:['車站','#1F5F8B'],eat:['吃','#C2502A'],see:['看','#3B7A4E'],spa:['泡湯','#A03E74'],stay:['住','#5B4A9C'],buy:['買','#A87400']};
@@ -240,7 +240,7 @@ const sv = (p,h) => `https://www.google.com/maps/@?api=1&map_action=pano&viewpoi
 const isT = t => /^\d{1,2}:\d\d$/.test(t), mins = t => { const [h,m] = t.replace(/^約 ?/,'').split(':').map(Number); return h*60+m };
 const shortNo = r => r.no.replace('台灣虎航 ','').replace(/（.*?）/,'').replace(/^弘南鐵道 大鰐線 /,'').replace(/^津輕鐵道 /,'');
 /* 卡片最下面的方塊：幾點、搭哪一班。點開是前後班次 */
-const ticket = (r,i) => { const T1 = isT(r.dep) ? r.dep : r.dep || r.arr; return `<${r.url ? 'button' : 'div'} class="tk" data-r="${i}" style="--c:${MODE[r.i]}">${ic(r.i)}<span class="a"><b class="${isT(T1)?'':'w'}">${esc(T1)}</b>${r.f ? `<em class="${r.f==='已買票'?'ok':''}">${esc(r.f)}</em>` : /[¥$]/.test(r.yen) ? `<u>${esc(r.yen)}</u>` : ''}</span><span class="n">${esc(shortNo(r))}</span><span class="g">往 ${esc(r.b)}</span></${r.url ? 'button' : 'div'}>` };
+const ticket = (r,i) => { const T1 = isT(r.dep) ? r.dep : r.dep || r.arr; return `<${r.url ? 'button' : 'div'} class="tk${r.d ? ' cmp' : ''}" data-r="${i}" style="--c:${MODE[r.i]}">${ic(r.i)}<span class="a"><b class="${isT(T1)?'':'w'}">${esc(T1)}</b>${r.f ? `<em class="${r.f==='已買票'?'ok':''}">${esc(r.f)}</em>` : /[¥$]/.test(r.yen) ? `<u>${esc(r.yen)}</u>` : ''}</span><span class="n">${esc(shortNo(r))}</span>${r.d ? `<span class="y">一人${r.i==='bus' ? '' : '約'} <b>${esc(r.yen.replace('/人',''))}</b></span><span class="g">${esc(r.d)}</span>` : `<span class="g">往 ${esc(r.b)}</span>`}</${r.url ? 'button' : 'div'}>` };
 const host = u => /maps\/dir/.test(u) ? '用 Google 地圖導航' : /jreast/.test(u) ? 'JR 東日本時刻表' : /jrbus/.test(u) ? 'JR 巴士時刻表' : /yamagatakotsu/.test(u) ? '山交巴士時刻表' : /ugokotsu/.test(u) ? '羽後交通時刻表' : /tsutetsu/.test(u) ? '津輕鐵道時刻表' : /konantetsudo/.test(u) ? '弘南鐵道時刻表' : /kenpokubus/.test(u) ? '岩手縣北巴士時刻表' : '官網';
 let popFrom = null;
 function pop(r, el){ popFrom = el; const P = $('#pop'), dur = (a,b) => `${(mins(b)-mins(a)+1440)%1440} 分`; const nm = r.tt?.some(q => q[2]);
@@ -495,14 +495,14 @@ function drawRec(){ return `<div class="rcs">${MINE ? '' : `<div class="rw"><spa
 function recAdd(k){ if (WHO < 0) { L.querySelector('.rw')?.classList.add('ask'); L.querySelector('.lb2').scrollTo({top:0,behavior:'smooth'}); return toast('先選加到誰的清單') } const r = REC.flatMap(q => q[1]).find(q => q[0]===k); if (recHas(r)) { SW = WHO; return drawShop() }
   SH.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),ok:0,what:r[1],who:[WHO],at:r[4].map(([d,s,n,ll]) => ({d,n,...(s ? {s} : {ll})})),note:r[5],pr:r[2],pn:r[3],g:'伴手禮',im:r[0],...(MINE ? {pv:1} : {}),u:Date.now(),d:1}); touchS(); drawShop(true); toast(`加進${M[WHO]}的清單了`,() => { SW = WHO; if (!L.hidden) drawShop() },'去看') }
 /* 圖用大家的鑰匙鎖著 */
-async function recPics(){ const k = LS.get('stm-k'); if (!k) return {}; const b = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0)); try { const e = await (await fetch('data/recs.enc.json?v=154')).json(), key = await crypto.subtle.importKey('raw',b(k+'='),'AES-GCM',false,['decrypt']); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(e.iv)},key,b(e.ct)))) } catch { return {} } }
+async function recPics(){ const k = LS.get('stm-k'); if (!k) return {}; const b = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0)); try { const e = await (await fetch('data/recs.enc.json?v=155')).json(), key = await crypto.subtle.importKey('raw',b(k+'='),'AES-GCM',false,['decrypt']); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(e.iv)},key,b(e.ct)))) } catch { return {} } }
 /* 買東西的預算：大大的放最上面。打勾還沒記帳的也先算進去 */
 function buyBox(i,l){ const B = BU[i], cap = B ? BC.reduce((t,c) => t+(B.v[c]||0),0) : 0, sp = BC.reduce((t,c) => t+spent(i,c),0), todo = costOf(l.filter(e => !e.ok)), left = cap-sp, w = v => cap ? Math.max(0,Math.min(100,v/cap*100)) : 0;
   return `<section class="bb"><div class="bn"><div><span>花了</span><b>${nt(sp)}</b></div><div class="lf${left < 0 ? ' ov' : ''}"><span>${left < 0 ? '超過' : '還能花'}</span>${cap ? `<b>${nt(Math.abs(left))}</b>` : ''}</div></div>${cap ? `<div class="br"><i style="width:${w(sp)}%"></i><u style="width:${Math.min(100-w(sp),w(todo))}%"></u></div>` : ''}<div class="bf2">${todo ? `<span><s></s>清單 ${nt(todo)}</span>` : '<span></span>'}<button type="button" data-bs="${i}" aria-label="改預算">${cap ? n0(cap) : '設定預算'}${ic('pen')}</button></div></section>${i===0 && MINE?.card ? `<p class="cd">${ic('card')}<b>${MINE.card[0]}</b><span>${MINE.card[1]}</span></p>` : ''}` }
 /* 每日晨報：天氣連網會自己更新，連不上就用出發前查的 */
 const WP = {sendai:['仙台',38.264,140.88],matsu:['松島',38.37,141.06],zao:['藏王溫泉',38.17,140.396],fox:['狐狸村',38.04,140.53],ao:['青森',40.829,140.734],hiro:['弘前',40.6,140.47],hakko:['八甲田山上',40.68,140.86],gosho:['五所川原',40.81,140.45],mori:['盛岡',39.7,141.14],mizu:['水沢溫泉',39.79,140.76],kaku:['角館',39.59,140.56]};
 /* 高、低、天氣代碼、降水機率、風 */
-let WF = J('stm-wx',null) || {t:0,d:{'1229':{sendai:[3,-1,51,74,2]},'1230':{sendai:[4,-2,1,84,3],matsu:[4,0,1,84,8]},'1231':{sendai:[9,-3,3,43,2],zao:[5,-5,3,47,3]},'0101':{sendai:[8,-1,73,100,8],fox:[4,-8,80,100,9]},'0102':{sendai:[2,-1,85,90,5],ao:[-4,-5,85,100,8]},'0103':{ao:[-2,-5,85,99,8],hiro:[-3,-8,85,75,4]},'0104':{ao:[-2,-5,85,95,6],hakko:[-11,-14,73,95,5],gosho:[-2,-4,85,86,7]},'0105':{ao:[-2,-4,85,77,6],mori:[0,-7,73,60,3],mizu:[-6,-10,73,82,3]},'0106':{mizu:[-5,-14,71,61,5],kaku:[-1,-12,71,78,2]},'0107':{mizu:[-5,-15,71,49,3],sendai:[2,-17,45,14,3]}}};
+let WF = J('stm-wx',null) || {t:0,d:{'1229':{sendai:[3,-1,51,74,2]},'1230':{sendai:[4,-2,1,84,3],matsu:[4,0,1,84,8]},'1231':{sendai:[9,-3,3,43,2],zao:[5,-5,3,47,3]},'0101':{sendai:[8,-1,73,100,8],fox:[4,-8,80,100,9]},'0102':{sendai:[2,-1,85,90,5],ao:[-4,-5,85,100,8]},'0103':{ao:[-2,-5,85,99,8],hiro:[-3,-8,85,75,4]},'0104':{ao:[-2,-5,85,95,6],hakko:[-11,-14,73,95,5],gosho:[-2,-4,85,86,7],hiro:[0,-5,71,50,4]},'0105':{ao:[-2,-4,85,77,6],mori:[0,-7,73,60,3],mizu:[-6,-10,73,82,3]},'0106':{mizu:[-5,-14,71,61,5],kaku:[-1,-12,71,78,2]},'0107':{mizu:[-5,-15,71,49,3],sendai:[2,-17,45,14,3]}}};
 const SKY = c => c===0 ? '晴' : c < 3 ? '多雲時晴' : c===3 ? '陰' : c < 50 ? '有霧' : c < 58 ? '毛毛雨' : c < 66 ? '下雨' : c < 68 ? '凍雨' : c < 78 ? '下雪' : c < 83 ? '陣雨' : c < 87 ? '陣雪' : '雷雨';
 /* [地點, 穿, 帶]；要選的那兩天，一個選項一份 */
 const ALLB = ['羽絨外套、雪靴'], WEAR = {
@@ -512,10 +512,8 @@ const ALLB = ['羽絨外套、雪靴'], WEAR = {
   '0101':[[['fox'],['發熱衣＋帽T，帽繩塞好','防風暖褲＋最厚光腿神器','羽絨外套、毛帽、手套、雪靴','不穿絲襪、不圍長圍巾，狐狸會咬','暖暖包 2'],['折疊傘','食物收好']],
           [['sendai'],['發熱衣＋帽T','長裙＋中厚光腿神器','羽絨外套、雪靴'],['護照，退稅要用','折疊傘、購物袋']]],
   '0102':[[['sendai','ao'],['發熱衣＋帽T','長裙＋最厚光腿神器','羽絨外套、圍巾、毛帽、雪靴','暖暖包 1'],['全部行李，11:00 前退房','綁好車票的西瓜卡','護照，退稅要用']]],
-  '0103':[[['ao','hiro'],['發熱衣＋帽T','另一件長裙＋最厚光腿神器','羽絨外套、圍巾、手套、雪靴','暖暖包 1'],['學生證，美術館打折','西瓜卡','折疊傘']]],
-  '0104':[[['hakko','ao'],['薄內搭＋發熱衣＋帽T','防風暖褲＋最厚光腿神器','羽絨外套、圍巾、毛帽、防水手套、雪靴','暖暖包 3'],['巴士預約畫面','護唇膏、行動電源']],
-          [['gosho','ao'],['發熱衣＋帽T','短裙＋最厚光腿神器','羽絨外套、圍巾、手套、雪靴','暖暖包 1'],['衛生紙，吃烤魷魚用']],
-          [['ao'],['發熱衣＋帽T','短裙＋最厚光腿神器','羽絨外套、毛帽、防水手套、雪靴','暖暖包 1'],['折疊傘']]],
+  '0103':[[['ao'],['發熱衣＋帽T','另一件長裙＋最厚光腿神器','羽絨外套、圍巾、毛帽、手套、雪靴','暖暖包 1'],['學生證，美術館打折','西瓜卡','折疊傘']]],
+  '0104':[[['ao','hiro'],['薄內搭＋發熱衣＋帽T','長裙或防風暖褲＋最厚光腿神器','羽絨外套、圍巾、毛帽、手套、雪靴','暖暖包 2'],['學生證，美術館打折','西瓜卡','折疊傘']]],
   '0105':[[['ao','mori','mizu'],['發熱衣＋帽T','防風暖褲','羽絨外套、圍巾、毛帽、手套、雪靴'],['全部行李，10:00 前退房','西瓜卡先綁車票','晚餐在盛岡買']]],
   '0106':[[['mizu','kaku'],['發熱衣＋帽T','長裙＋最厚光腿神器','羽絨外套、圍巾、毛帽、手套、雪靴','暖暖包 1'],['1,000 圓鈔、硬幣，巴士用','行動電源']]],
   '0107':[[['mizu','sendai'],['薄內搭＋帽T','防風暖褲','羽絨外套、雪靴'],['全部行李，10:00 前退房','護照、行動電源放隨身','液體、果醬、酒託運','要退稅的東西放最上面，先刷護照再託運']]]};
@@ -525,12 +523,10 @@ const COST = {
   '1230':[[['交通','仙台 ⇄ 鹽竈、松島',1000,'S',1],['門票','瑞巌寺',1000,'C'],['門票','福浦橋',200,'C'],['吃','酥酥可頌',500,'C',1],['吃','鯛魚燒',220,'C',1]]],
   '1231':[[['交通','巴士 藏王溫泉 → 山形',1200,'C'],['交通','高速巴士 山形 → 仙台',1100,'S'],['門票','藏王纜車來回',4600,'K'],['吃','山頂餐廳',1500,'C',1]],[['交通','巴士 藏王溫泉 → 山形',1200,'C'],['交通','高速巴士 山形 → 仙台',1100,'S'],['門票','藏王纜車來回',4600,'K']],[['交通','巴士 藏王溫泉 → 山形',1200,'C'],['交通','高速巴士 山形 → 仙台',1100,'S'],['門票','中央纜車來回',2400,'C',1]]],
   '0101':[[['交通','新幹線 仙台 ⇄ 白石藏王',3380,'K'],['交通','狐狸村巴士來回',2000,'C'],['門票','狐狸村',1500,'C']],[]],
-  '0102':[[['交通','計程車分攤',1200,'C',1],['門票','睡魔之家',620,'C']]],
-  '0103':[[['交通','計程車分攤',1200,'C',1],['交通','新青森 → 弘前',680,'S'],['交通','燈籠列車＋回青森',1350,'C'],['門票','青森縣立美術館',400,'K'],['門票','弘前紅磚美術館',1000,'K']]],
-  '0104':[[['交通','巴士去程，網路預約',1590,'K'],['交通','巴士回程',1290,'C'],['門票','八甲田纜車來回',2500,'K']],
-          [['交通','青森 ⇄ 五所川原',2080,'C'],['交通','暖爐列車',1870,'C'],['交通','津輕鐵道回程',870,'C'],['吃','烤魷魚分攤',330,'C',1]],
-          [['吃','海灘小吃',1000,'C',1],['門票','ASPAM 展望台',500,'K']]],
-  '0105':[[['交通','計程車分攤',500,'C',1],['交通','巴士到水沢溫泉',500,'C'],['吃','蹦蹦舍冷麵',1500,'K',1]]],
+  '0102':[[['交通','計程車到飯店',1050,'C',1]]],
+  '0103':[[['交通','計程車分攤',880,'C',1],['交通','巴士 青森站 ⇄ 美術館',560,'S'],['門票','睡魔之家',620,'C'],['門票','青森縣立美術館',400,'K'],['吃','A-FACTORY 午餐',1500,'K',1]]],
+  '0104':[[['交通','計程車分攤',1860,'C',1],['交通','青森 ⇄ 弘前',1440,'S'],['交通','弘前循環巴士',180,'S'],['門票','弘前紅磚美術館',1000,'K']]],
+  '0105':[[['交通','計程車分攤',1050,'C',1],['交通','巴士到水沢溫泉',500,'C'],['吃','蹦蹦舍冷麵',1500,'K',1]]],
   '0106':[[['交通','巴士到田沢湖畔',390,'C'],['交通','湖一周巴士',1500,'C',1],['交通','新幹線 田沢湖 ⇄ 角館',3640,'K'],['交通','末班巴士',500,'C'],['門票','青柳家',500,'C']]],
   '0107':[[['交通','巴士到田沢湖站',500,'C'],['交通','仙台 → 機場',680,'S']]]}, PM = {S:['西瓜卡','suica'],C:['現金','yen'],K:['信用卡','card']};
 const mid = y => { const n = (String(y).match(/[\d,]+/g)||[]).map(v => +v.replace(/,/g,'')).filter(v => v >= 0); return /一貫/.test(y) ? 1500 : n.length ? Math.round((n[0]+(n[1] ?? n[0]))/20)*10 : 0 };
@@ -569,8 +565,8 @@ function tip(el){ popFrom = el; const P = $('#pop'); P.className = 'up'; P.inner
 const TODO = [['gem','1231','辦 Gemini 學生方案 NT$160','https://gemini.google.com/students'],
   ['checkin','1229','虎航線上報到','https://www.tigerairtw.com/'],['vjw','1229','填 Visit Japan Web','https://www.vjw.digital.go.jp/'],['atm','1229','開通海外提款'],['topup','1229','西瓜卡儲值 ¥3,000'],['dorm','1229','Dormy 櫃台付升級費、住宿稅'],
   ...(MINE?.todo || []),
-  ['zao','1231','看藏王有沒有點燈','https://zaoropeway.co.jp/winter/juhyo.php'],['d0101','1231','選 1/1 狐狸村或仙台','0101'],['zen','0101','請櫃台訂 1/7 牛舌'],['uosen','0101','訂 1/2 晚餐','https://www.hotpepper.jp/strJ000692841/'],
-  ['koro','0102','訂 1/3 晚餐','https://www.hotpepper.jp/strJ004613087/'],['d0104','0102','選 1/4 去哪裡','0104'],['kogin','0103','問燈籠列車有沒有開'],['jop','0103','訂 1/4 晚餐','https://autoreserve.com/ja/restaurants/ZajafR7ArmgDqRSN8J8j'],['ropew','0104','9:30 看八甲田纜車有沒有開','https://www.hakkoda-ropeway.jp/'],['komachi','0105','買 1/6 來回車票 ¥3,640','https://www.eki-net.com/']];
+  ['zao','1231','看藏王有沒有點燈','https://zaoropeway.co.jp/winter/juhyo.php'],['d0101','1231','選 1/1 狐狸村或仙台','0101'],['zen','0101','請櫃台訂 1/7 牛舌'],
+  ['koro','0102','訂 1/3 晚餐','https://www.hotpepper.jp/strJ004613087/'],['jop','0103','訂 1/4 晚餐','https://autoreserve.com/ja/restaurants/ZajafR7ArmgDqRSN8J8j'],['jr4','0104','8:30 看往弘前的火車有沒有停駛','https://traininfo.jreast.co.jp/train_info/tohoku.aspx'],['komachi','0105','買 1/6 來回車票 ¥3,640','https://www.eki-net.com/']];
 let TD = J('stm-todo',{}); const dueK = x => (x[1] < '0600' ? '1' : '0')+x[1], dueT = d => `${+d.slice(0,2)}/${+d.slice(2)}`;
 function drawTodo(stay){ const y = L.querySelector('.lb2')?.scrollTop || 0, S = TODO.map((x,i) => [x,i]).sort((a,b) => (b[0][0]==='gem')-(a[0][0]==='gem') || dueK(a[0]).localeCompare(dueK(b[0])) || a[1]-b[1]).map(q => q[0]), lf = S.filter(x => !TD[x[0]]), ok = S.filter(x => TD[x[0]]), ml = T.days.flatMap(d => d.opt ? [] : stopsOf(d.id).filter(o => o.alts && EAT[o.id]==null).map(o => [d,o]));
   const row = x => { const l = x[3], in_ = `<b>${esc(x[2])}</b><em>${dueT(x[1])}</em>${l ? ic('go') : ''}`; return `<div class="sr td${TD[x[0]] ? ' ok' : ''}${x[0]==='gem' ? ' hot' : ''}"><button class="ck" type="button" data-td="${x[0]}" aria-pressed="${!!TD[x[0]]}" aria-label="${esc(x[2])}${TD[x[0]] ? '做完了' : '還沒做'}"><i class="bx"></i></button>${!l ? `<div class="tx">${in_}</div>` : l==='tip' ? `<button class="tx" type="button" data-tip>${in_}</button>` : /^h/.test(l) ? `<a class="tx" href="${l}" target="_blank" rel="noopener">${in_}</a>` : `<button class="tx" type="button" data-tgo="${l}">${in_}</button>`}</div>` }, box = l => `<div class="sp">${l.map(row).join('')}</div>`;
@@ -618,4 +614,4 @@ try { const cur = (document.querySelector('script[src*="app.js"]').src.match(/v=
   if (nw && +nw > +cur && !location.search.includes('v='+nw)) location.replace(location.pathname + '?v=' + nw + location.hash) } catch {}
 })();
 /* 有新版就自己重新載入 */
-{ const up = async () => { try { if (document.hidden || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return; const h = await (await fetch('index.html?t=' + Date.now(), {cache:'no-store'})).text(), n = +(h.match(/app\.js\?v=(\d+)/) || [])[1]; if (n > 154 && !location.search.includes('v=' + n)) location.replace(location.pathname + '?v=' + n + location.hash) } catch {} }; document.addEventListener('visibilitychange', up); addEventListener('pageshow', up); setInterval(up, 3e5) }
+{ const up = async () => { try { if (document.hidden || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return; const h = await (await fetch('index.html?t=' + Date.now(), {cache:'no-store'})).text(), n = +(h.match(/app\.js\?v=(\d+)/) || [])[1]; if (n > 155 && !location.search.includes('v=' + n)) location.replace(location.pathname + '?v=' + n + location.hash) } catch {} }; document.addEventListener('visibilitychange', up); addEventListener('pageshow', up); setInterval(up, 3e5) }
